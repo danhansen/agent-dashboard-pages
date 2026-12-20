@@ -1,0 +1,2 @@
+reference,candidate,tasks,reference_pass,candidate_pass,both_pass,both_fail,reference_only,candidate_only,point_delta,p025,p975,reference_only_upper95_pct,conditional_loss_upper95_pct,paired_exact_p,same_code
+Stock,Fast,164,162,163,162,1,0,1,0.61,0.0,1.829,1.81,1.832,1,76

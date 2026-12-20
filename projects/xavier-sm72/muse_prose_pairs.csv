@@ -1,0 +1,8 @@
+control,test,labels,ppl_pct,p025,p975,accuracy_points,acc025,acc975,lower_loss_tasks
+wikiMuseStock,wikiMuseAllOut,11635,-0.01009,-0.22022,0.20741,-0.01719,-0.21083,0.16817,34
+wikiMuseStock,wikiMuseBalanced,11635,-0.01009,-0.22022,0.20741,-0.01719,-0.21083,0.16817,34
+wikiMuseStock,wikiMuseCarry,11635,-0.1289,-0.42016,0.17084,-0.09454,-0.32957,0.16053,30
+wikiMuseStock,wikiMuseDown,11635,0.08678,-0.2323,0.39589,-0.12033,-0.39753,0.1479,29
+wikiMuseStock,wikiMuseFast,11635,1.06578,0.60668,1.5596,-0.37817,-0.6872,-0.06301,17
+wikiMuseStock,wikiMuseMask5,11635,0.24528,-0.00756,0.48837,-0.12033,-0.3044,0.05314,22
+wikiMuseStock,wikiMuseNoLt,11635,-0.03481,-0.09889,0.02303,-0.00859,-0.12822,0.1088,35

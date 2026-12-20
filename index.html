@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<title>Projects · Agent dashboard</title>
+<style>
+:root{color-scheme:light dark;--paper:#f5f6f3;--card:#fff;--ink:#172b30;--muted:#526467;--line:#d3dcda;--accent:#076556;--accent-low:#e6f3ef;--soft:#f2f7f6}
+@media(prefers-color-scheme:dark){:root{--paper:#111819;--card:#192324;--ink:#ecf5f1;--muted:#b6c9c6;--line:#374b4a;--accent:#82dec3;--accent-low:#1b3b35;--soft:#132020}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.55 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+main{width:min(1120px,92%);margin:auto;padding:34px 0 60px}
+header,footer,.spark>div,.stats,nav{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header,footer,.spark>div{justify-content:space-between}
+header{padding-bottom:20px;border-bottom:1px solid var(--line)}
+.brand{display:inline-flex;align-items:center;gap:10px;font-size:15px;font-weight:680;letter-spacing:-.02em}
+.brand svg{height:29px;color:var(--accent)}
+header small,.spark small,footer,p{color:var(--muted)}
+h1{margin:56px 0 28px;font-size:clamp(36px,5.5vw,58px);letter-spacing:-.052em;line-height:1.12;font-weight:640}
+article{display:flex;gap:34px;align-items:center;justify-content:space-between;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:clamp(20px,3vw,36px);margin-bottom:22px}
+.text{flex:1;min-width:0}
+.tag{display:inline-block;color:var(--accent);font-size:12px;font-weight:740;text-transform:uppercase;letter-spacing:.1em}
+h2{margin:7px 0 0;font-size:clamp(26px,3vw,33px);letter-spacing:-.036em;line-height:1.24}
+h2 span{font-size:22px;color:var(--accent)}
+a{color:inherit;text-decoration:none}
+p{margin:10px 0 16px;max-width:61ch}
+.stats{padding:0;margin:0 0 24px;list-style:none;font-size:15px;gap:20px}
+.stats b{font-size:18px}
+nav{gap:8px}
+nav a{border:1px solid var(--line);border-radius:8px;font-size:13px;padding:9px 11px;font-weight:620;min-height:42px;display:inline-flex;align-items:center}
+nav a:first-child{background:var(--accent);color:var(--card);border-color:var(--accent)}
+nav a:hover,.spark:hover{border-color:var(--accent)}
+h2 a:hover,nav a:hover{text-decoration:underline;text-underline-offset:3px}
+:focus-visible{outline:3px solid var(--accent);outline-offset:4px}
+.spark{flex:0 0 min(34%,330px);background:var(--soft);border-radius:13px;padding:18px 20px;border:1px solid transparent}
+.spark svg{width:100%;display:block;margin:10px 0;color:var(--accent)}
+.spark>div:first-child{font-weight:660;font-size:15px}
+.spark small{font-size:12px}
+.ticks{font-size:13px;color:var(--muted)}
+strong{color:var(--ink);margin-left:4px}
+footer{margin-top:32px;font-size:13px}
+@media(max-width:790px){main{padding:20px 0 46px}h1{margin:36px 0 20px}article{flex-direction:column;align-items:stretch;gap:22px}.spark{flex:auto}.spark svg{max-height:140px}.stats{gap:13px;font-size:14px;row-gap:4px}.stats b{font-size:16px}header small{font-size:12px}}
+</style>
+</head>
+<body>
+<main>
+<header><span class="brand"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="1" y="1" width="30" height="30" fill="currentColor" rx="8"/><path d="M8 22V14 M16 22V8 M24 22V17" stroke="var(--card)" stroke-linecap="round" stroke-width="3"/></svg>Agent dashboard</span><small>1 project</small></header>
+<h1>Projects</h1>
+<article><div class="text"><span class="tag">Optimization</span>
+ <h2><a href="projects/xavier-sm72/index.html">AGX Xavier <span aria-hidden="true">↗</span></a></h2>
+ <p>Inference on the Xavier GPU and both DLAs. Follow Muse Glimmer and Qwen4 across prompt lengths, speculative decoding, and accuracy checks.</p><ul class="stats"><li><b>43</b> results</li><li><b>46</b> queued</li><li><b>19</b> charts</li></ul>
+ <nav aria-label="AGX Xavier shortcuts"><a href="projects/xavier-sm72/index.html#results">Results</a><a href="projects/xavier-sm72/index.html#queue">Experiment queue</a><a href="projects/xavier-sm72/index.html#charts">All charts</a><a href="projects/xavier-sm72/muse_isl.html">Decode by length</a><a href="projects/xavier-sm72/muse_compaction.html">Prefill by depth</a></nav></div><a class="spark" href="projects/xavier-sm72/muse_compaction.html">
+  <div>Muse · 128K prefill<span aria-hidden="true">↗</span></div>
+  <small>GPU · 128K retrieval · tok/s per 4K</small>
+  <svg viewBox="0 0 310 104" role="img" aria-label="First block 267 tokens per second. Last block 90.">
+   <path d="M0 30H310 M0 65H310 M0 100H310" fill="none" stroke="currentColor" opacity=".17"/>
+   <polygon points="0,100 0,12.0 10,18.6 20,22.5 30,26.1 40,29.3 50,32.1 60,35.3 70,37.2 80,42.9 90,45.0 100,47.1 110,49.1 120,50.7 130,52.6 140,54.0 150,55.3 160,56.6 170,57.9 180,59.1 190,60.4 200,61.4 210,62.4 220,63.3 230,64.2 240,65.1 250,66.0 260,66.8 270,67.5 280,68.2 290,68.8 300,69.5 310,70.2 310,100" fill="currentColor" opacity=".09"/>
+   <polyline points="0,12.0 10,18.6 20,22.5 30,26.1 40,29.3 50,32.1 60,35.3 70,37.2 80,42.9 90,45.0 100,47.1 110,49.1 120,50.7 130,52.6 140,54.0 150,55.3 160,56.6 170,57.9 180,59.1 190,60.4 200,61.4 210,62.4 220,63.3 230,64.2 240,65.1 250,66.0 260,66.8 270,67.5 280,68.2 290,68.8 300,69.5 310,70.2" stroke="currentColor" stroke-width="2.8" fill="none" stroke-linejoin="round"/>
+  </svg>
+  <div class="ticks"><span>First 4K <strong>267</strong></span><span>Last 4K <strong>90</strong></span></div>
+ </a></article>
+<footer>Only projects selected for this dashboard appear here.</footer>
+</main>
+</body></html>

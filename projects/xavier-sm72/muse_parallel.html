@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en"><head><meta name="robots" content="noindex,nofollow,noarchive"><meta name="referrer" content="no-referrer"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Muse prefill · two Xavier boards</title>
+<style>
+:root{font-family:system-ui,sans-serif;color:#152b35;background:#f4f5ef;--rule:#bccbc8;--sea:#007568;--ocean:#365b9d;--red:#b03e22}
+body{max-width:985px;margin:auto;padding:30px clamp(12px,4vw,58px) 36px}h1{font-size:clamp(1.55rem,3.6vw,2.4rem);font-weight:650;letter-spacing:-.036em;margin:4px 0 8px}h2{font-size:1.18rem;margin:0 0 6px;letter-spacing:-.02em}
+.kicker{letter-spacing:.14em;font-size:.75rem;font-weight:700;color:var(--sea)}p{line-height:1.56;font-size:.96rem;max-width:900px;margin:7px 0 14px}b,.fig{font-variant-numeric:tabular-nums}
+.controls{display:grid;grid-template-columns:1fr 1fr 1fr;gap:28px;margin:22px 0 10px;align-items:start}
+label,small,.small{font-size:.83rem;display:block;color:#3b5157;line-height:1.5}select,input[type=range]{display:block;width:100%;box-sizing:border-box;margin:8px 0;accent-color:var(--sea)}
+input[type=checkbox]{accent-color:var(--sea);vertical-align:-2px;margin-right:8px}output{float:right;font-weight:650;color:#122f36}select{background:white;border:1px solid var(--rule);padding:7px;border-radius:5px;color:inherit}
+.measurements{border:solid var(--rule);border-width:1px 0;margin:18px 0;padding:17px 0;display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.fig{font-size:clamp(1.38rem,3.4vw,2.05rem);font-weight:600;letter-spacing:-.025em;line-height:1.4}
+.plot{padding:20px 23px 14px;background:#fff;border-radius:10px;border:1px solid #dae4e1; margin:16px 0}
+.key{display:flex;gap:18px;flex-wrap:wrap;line-height:1.5;font-size:.8rem;margin:8px 0}
+.key span:before{content:"";display:inline-block;height:.74em;width:.74em;background:var(--swatch);margin-right:5px;border-radius:2px}
+svg{width:100%;display:block;overflow:visible;font-size:13px}#zoom{width:100%;min-width:585px}#chart{min-width:580px}
+.scroll{overflow-x:auto}details{margin-top:19px;border-top:1px solid var(--rule);padding:10px 0}summary{cursor:pointer;font-weight:640}a{color:var(--sea)}code{font-size:.9em}
+@media(max-width:670px){body{padding-top:17px}.controls{grid-template-columns:1fr 1fr;gap:10px 20px}.controls label:first-child{grid-column:1/-1}.measurements{grid-template-columns:1fr 1fr}.plot{padding:12px}.key{gap:10px}}
+</style></head><body>
+<div class="kicker">MUSE GLIMMER 1.5 &nbsp; / &nbsp; TRACE SIMULATION</div>
+<h1>Can two Xaviers read one prompt faster?</h1>
+<p>Both boards hold the complete model. A processes the earlier half and B processes the later half. B needs A’s keys and values at <strong>each of the 52 attention layers</strong>. Compare how much of the transfer time can be hidden behind computation.</p>
+<div class="controls">
+<label>Prompt length<select id="length"><option value="0">2,048 tokens</option><option value="1">4,096 tokens</option><option value="2">8,192 tokens</option></select></label>
+<label>Useful link speed <output id="band"></output><input id="speed" type="range" min="10" max="200" value="110" step="5"></label>
+<label>Extra compute time <output id="cost"></output><input id="penalty" type="range" min="0" max="30" step="1" value="5"></label>
+</div>
+<label><input type="checkbox" id="parallel" checked>Stream each layer’s KV as soon as A produces it</label>
+<div class="measurements" aria-live="polite">
+<div><small>One board · measured</small><div class="fig" id="orig"></div><small>Same two chunks, serial</small></div>
+<div><small>Two boards · projected</small><div class="fig" id="pair" style="color:var(--sea)"></div><small>Time to first token</small></div>
+<div><small>Including draft transfer</small><div class="fig" id="spec"></div><small>Projected input tok/s</small></div>
+<div><small>Transfer payload</small><div class="fig" id="wire"></div><small id="bytes"></small></div>
+</div>
+<section class="plot"><h2>Where the second board waits</h2>
+<div class="key"><span style="--swatch:#007568">A computes</span><span style="--swatch:#d3942e">KV in transit</span><span style="--swatch:#365b9d">B computes</span><span style="--swatch:#c54e28">B waits for KV</span><span style="--swatch:#9568a2">Draft transfer</span></div>
+<div class="scroll"><svg role="img" aria-label="Timeline for all layers" id="chart" viewBox="0 0 920 168"></svg></div>
+<p id="explain" class="small"></p>
+<label>Inspect an attention layer <output id="which"></output><input type="range" min="1" max="52" value="1" id="layer"></label>
+<div class="scroll"><svg role="img" aria-label="Time of selected key and value transfer" id="zoom" viewBox="0 0 920 160"></svg></div><p id="detail" class="small"></p>
+</section>
+<details open><summary>What comes from measurements?</summary>
+<p class="small">Only AGX2 was available. This page uses per-layer timestamps from its separate Nsight Systems replay, scaled to match the unprofiled time to first token. The simulated boards start together. Each keeps its local work in order, including attention over earlier tokens. Link operations serialize and cost 100 µs each plus transmission time. With streaming off, each transfer starts once both boards reach that layer. The estimate excludes model loading, queueing and network contention. It assumes a custom runtime with direct access to the cache.</p>
+<p class="small">For the main model the stream carries two KV heads × 128 elements × K and V × 2 bytes per element, or 1 KiB per token and layer. The conservative count includes all prefix rows, even for sliding-window layers. The draft needs up to 2,048 recent positions. For a short suffix its missing KV costs another 20 KiB per position. This is charged after the last layer for the draft-inclusive rate. Ordinary token generation can continue on B alone.</p>
+<p class="small" id="source"></p></details>
+<script>
+const sets=[{"name":"muPB1024","n":2048,"one":8.122106,"a":[0.07212916591591967,0.07487423609719755,0.07542255969450584,0.07543672008587855,0.07555994425911065,0.07543592096672659,0.07554549618484323,0.07471351725335554,0.07517128466836381,0.07492339790742608,0.07409918641409542,0.07323732042632446,0.07375965666881103,0.0743438766984253,0.07501286728767943,0.07467755689151737,0.07507340855463185,0.0748122564157716,0.0753892204434861,0.07457862594050484,0.07538586414304788,0.07548732031058061,0.07555217682095361,0.07539024331600061,0.07554754192987224,0.07519957348634317,0.0750700842189597,0.0751078985372304,0.0752064778758161,0.07519682451646043,0.07514421051149543,0.07528760445212299,0.07572785517532031,0.07572648069037893,0.07538417001044573,0.07499279341458222,0.07554089325852795,0.0751068756647159,0.07529716191718042,0.07475913097454936,0.07459981858041478,0.07494670022189721,0.07545836023251361,0.07465412671798193,0.07487967010743088,0.07468861670058048,0.0749112512963163,0.07442509916903044,0.07528495137653847,0.0755814565466814,0.07586236291097807,0.075908424138897,0.06481278257300864],"b":[0.05338608192484666,0.08079142573456029,0.0805349084867814,0.07994841895877555,0.07999173121681173,0.07973588522912049,0.07987141583729276,0.07930535179481099,0.08005422233449494,0.08009737476870073,0.0798319073864199,0.07901702960478413,0.07920667656192708,0.07954569487095423,0.07961208569009899,0.07965821084755006,0.0799696115986855,0.07941604577974037,0.08013429407352124,0.07976302331552103,0.07982075168305856,0.0801153070024707,0.08019515498813445,0.0798936633144833,0.08055098676411881,0.0804043004525852,0.08001065435833013,0.07922508826718822,0.07974697700294969,0.08025809361254276,0.08011949438682696,0.07939504492842689,0.07988589587632626,0.07969653660207802,0.07978475935645432,0.07929298143033867,0.07938088453705416,0.07931868110226567,0.07930298640212119,0.07926120845285677,0.07988439353232059,0.08007436013712431,0.08033004630098516,0.07984804959328948,0.07947578792754084,0.07942272641585074,0.07917432821865576,0.07909106000302163,0.07956717519375889,0.07971335006903525,0.07949432749186629,0.07917461590155048,0.03500391210756447],"target":54525952,"draft":20971520,"expected":4.392886975681537,"done":4.5836371574997195},{"name":"muPWin2048","n":4096,"one":15.450387,"a":[0.08081954282818526,0.14104819066557828,0.14124987897639424,0.1428830327138883,0.14304632248861363,0.1433784378270174,0.14276860507633826,0.14107001383358977,0.1419128617007788,0.14306404981277548,0.14226350433284626,0.14108524525290572,0.1404519573964312,0.1410397749864184,0.14138523381611365,0.1416159450204581,0.142945622327716,0.1417040056632259,0.14136385863102321,0.14073604256594163,0.14191948544825442,0.1420749035230812,0.14287788091029613,0.14166858301368232,0.1420019783032891,0.1421840193631387,0.14159924165725868,0.14172262895322987,0.14235476485362164,0.14221973000170296,0.141660391325983,0.1414544151786369,0.14223060958692865,0.1431830532758763,0.14246010483763022,0.14232446200889012,0.14275132573509747,0.14465070932281981,0.14334845497008664,0.1425155587235011,0.14248128803004023,0.14353801574325398,0.14335984653579353,0.14255779711320077,0.14346803441122882,0.14300107621358688,0.14271542310385274,0.1429767251419494,0.14309108878193927,0.14204805654659783,0.1422768158253577,0.1420469365892952,0.1207663718915354],"b":[0.1550530967412283,0.15129970383593072,0.1513547417376606,0.15034479624091723,0.15851930059534816,0.15190905660490872,0.1520168924937632,0.15153588683166808,0.1593533807967965,0.15191078453903278,0.15088967146804308,0.15103152206011783,0.15975269357335883,0.15179888480510872,0.15049567048897328,0.14929347632153622,0.15745486117613622,0.14948844488853635,0.14852553759850398,0.1499143806501215,0.15857286655319458,0.1507941231107376,0.1515156316038803,0.14922755883458066,0.15680550993206382,0.1495627140570916,0.15038124285142324,0.15063307325061753,0.1586968618259872,0.15130824751021088,0.15172727153529972,0.15161684374525913,0.15912666943996148,0.1523784787086165,0.1510051550653356,0.15010410141718922,0.1575310822702761,0.15095885283056634,0.150287486425802,0.14966024633876177,0.1574415496836248,0.1504611438052718,0.150940069546662,0.15020937740363766,0.15879157821501072,0.1510220184224354,0.15091962232619377,0.1503129574547421,0.15805042247090167,0.1500062811464984,0.1500623430091907,0.15018950616121077,0.060781426763197505],"target":109051904,"draft":0,"expected":8.392676352021281,"done":8.392676352021281},{"name":"muPWin4k","n":8192,"one":31.717373,"a":[0.21178754144521036,0.28769368480228985,0.287613931705409,0.2850767104847829,0.2960780723247799,0.28843837694990665,0.2887170019605069,0.2856764231236182,0.2950018844185906,0.2887422879704067,0.2865413834521598,0.2852375256765319,0.29257152213121523,0.28822577652071135,0.2886585440260037,0.28513417868910057,0.2956827868594147,0.2846832767726679,0.2862137508339886,0.2847231213943282,0.29620351264409334,0.2862005970005559,0.28587133611659565,0.2872034171658996,0.296819571794379,0.289692939776942,0.2892141657814153,0.2888120479850923,0.2988049386196544,0.2902822123586596,0.2889147564369201,0.28381023896874163,0.2946321084505864,0.286107466582781,0.2867528664440489,0.28542541477787053,0.29505421241129987,0.28869321650927543,0.2902118457351506,0.28577083061260006,0.29410557199191567,0.28769659013928595,0.2877501313496419,0.2871933921569242,0.29452413208002953,0.28424453895948254,0.28549792049565137,0.28600692915200526,0.29349596205122563,0.28863827052059166,0.28829665397270315,0.30211948115723763,0.253330412396625],"b":[0.5037984293165263,0.30063951526215615,0.2977054122371561,0.29575797442673035,0.3598373209691297,0.2970096319167697,0.29635711238352247,0.2943847716845591,0.3560363100819972,0.2961211096244578,0.295647922815462,0.2915729163008548,0.35517083892497275,0.29654401175467565,0.2957885922089196,0.2957550371629541,0.35792679051658804,0.2958663658454296,0.2959687231026754,0.29267209148877116,0.357777373185362,0.29548825698779935,0.2948571603240505,0.296476231200361,0.35823628872361896,0.2977361896532462,0.29691544791524904,0.29680252289376474,0.3614822525373831,0.29796868046649144,0.2970444321071621,0.2963298788400319,0.3610014352279251,0.2969064445632393,0.29670188968264843,0.29447490098499735,0.3565974551703793,0.2942877781263829,0.2930428571869608,0.2925749382966941,0.35809766264409265,0.293650328033379,0.29232143966209273,0.2928130482232504,0.35632087347371033,0.29410886045027385,0.29354602324254236,0.29132462173142215,0.3557262052661429,0.2974354393839836,0.29743579057856556,0.3101452032312249,0.16130874784375673],"target":218103808,"draft":0,"expected":17.32237241265562,"done":17.32237241265562}]
+const get=id=>document.getElementById(id)
+const show=(id,val)=>{get(id).textContent=val}
+const fmt=(s,d=2)=>s.toFixed(d)
+const sec=s=>fmt(s)+' s'
+const ms=s=>fmt(s*1000,1)+' ms'
+const ca='#007568',cb='#365b9d',cx='#d3942e',cw='#c54e28',cd='#9568a2'
+function schedule(p,speed,extra,overlap){
+  const a=[],b=[],tx=[],w=[],pkt=p.target/52/1e6/speed+.0001
+  let ta=0,tb=0,link=0
+  for(let j=0;j<53;j++){
+    const prior=ta,prev=tb
+    ta+=p.a[j]*(1+extra)
+    tb+=p.b[j]*(1+extra)
+    a.push([prior,ta]); b.push([prev,tb])
+    if(j===52)break
+    const start=Math.max(ta,link,overlap?0:tb)
+    link=start+pkt;tx.push([start,link]);w.push([tb,Math.max(tb,link)])
+    tb=Math.max(tb,link)
+  }
+  const done=Math.max(ta,tb),end=done+(p.draft?p.draft/1e6/speed+.0001:0)
+  return {a,b,tx,w,done,end,pkt}
+}
+function draw(svg,t,index){
+  const zoom=index>=0
+  const begin=zoom?Math.min(t.tx[index][0],t.b[index][1])-.004:0
+  const end=zoom?Math.max(t.tx[index][1],t.b[index][1])+.004:t.end
+  const x=v=>110+790*(v-begin)/(end-begin)
+  let html=''
+  function label(x,y,text,a='start'){html+='<text x="'+x+'" y="'+y+'" text-anchor="'+a+'" fill="#41535e">'+text+'</text>'}
+  for(let j=0;j<=5;j++){
+    const time=begin+j*(end-begin)/5,h=x(time)
+    html+='<path d="M'+h+' 18v108" stroke="#dae3df"/>'
+    label(h,147,zoom?fmt(time*1000,0)+' ms':fmt(time,1)+' s',j===5?'end':j===0?'start':'middle')
+  }
+  function bar(row,span,c,sep=0){
+    const left=Math.max(begin,span[0]),right=Math.min(end,span[1])
+    if(right<=left)return
+    const width=Math.max(.6,x(right)-x(left)-sep)
+    html+='<rect x="'+x(left)+'" y="'+(23+row*38)+'" height="22" width="'+width+'" fill="'+c+'" rx="1"/>'
+  }
+  label(0,39,'Xavier A');label(0,77,'A → B');label(0,115,'Xavier B')
+  const paint=(r,times,c)=>times.forEach(span=>bar(r,span,c,zoom?0:.75))
+  paint(0,t.a,ca);paint(2,t.b,cb);paint(2,t.w,cw)
+  if(zoom)bar(1,t.tx[index],cx)
+  else{
+      paint(1,t.tx,cx);bar(1,[t.done,t.end],cd)
+      const focus=t.tx[+get('layer').value-1]
+      html+='<rect fill="none" stroke="#182830" stroke-width="1.4" x="'+(x(focus[0])-2)+'" y="57" width="'+(4+x(focus[1])-x(focus[0]))+'" height="30" rx="2"/>'
+  }
+  svg.innerHTML=html
+}
+function render(){
+ const p=sets[+get('length').value],i=+get('layer').value-1
+ const speed=+get('speed').value,extra=+get('penalty').value,stream=get('parallel').checked
+ const t=schedule(p,speed,extra/100,stream)
+ show('band',speed+' MB/s');show('cost',extra+'%');show('orig',sec(p.one));show('pair',sec(t.done))
+ show('spec',Math.round(p.n/t.end));show('which',(i+1)+' of 52')
+ show('wire',(p.target+p.draft)/1048576+' MiB')
+ show('bytes',p.target/1048576+' MiB target + '+p.draft/1048576+' MiB draft')
+ const total=t.w.reduce((v,w)=>v+w[1]-w[0],0)
+ show('explain','Each transfer takes '+ms(t.pkt)+'. The 52 target transfers occupy the link for '+sec(52*t.pkt)+'. B spends '+ms(total)+' waiting for earlier keys and values.')
+ const gap=t.tx[i][1]-t.b[i][1]
+ show('detail','At layer '+(i+1)+', A’s KV reaches B at '+ms(t.tx[i][1])+'. B finishes its own projections at '+ms(t.b[i][1])+'. '+(gap>0?'B waits '+ms(gap)+'.':'The data arrives '+ms(-gap)+' early.'))
+ show('source','Source run '+p.name+' · '+p.n/2+' positions per chunk · 32,768-token allocation · Q4_K and FP16 KV. The single-board reference uses the same chunk size for a fair schedule comparison. A larger batch can be faster on a single board.')
+ draw(get('chart'),t,-1);draw(get('zoom'),t,i)
+}
+for(const el of document.querySelectorAll('input,select'))el.addEventListener('input',render)
+render()
+</script></body></html>

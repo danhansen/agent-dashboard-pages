@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<meta name="robots" content="noindex,nofollow,noarchive"><meta name="referrer" content="no-referrer"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Muse prefill by depth · Xavier</title>
+<style>
+:root{color-scheme:light;--ink:#152d38;--soft:#49636e;--focus:#005f60;--teal:#00776d;--plum:#824085}
+*{box-sizing:border-box}body{margin:0;background:#f2f4f2;color:var(--ink);font:16px/1.5 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:950px;margin:32px auto;padding:26px 36px 20px;background:#fff;border:1px solid #d7e0e1;border-radius:15px}
+header{display:flex;gap:10px;justify-content:space-between;align-items:center;flex-wrap:wrap}
+header b{font-size:12px;letter-spacing:.11em;color:var(--focus);text-transform:uppercase}
+header span{font-size:13px;line-height:2;border-radius:24px;background:#e8f3ee;padding:2px 12px}
+h1{line-height:1.1;font-size:clamp(25px,4vw,37px);letter-spacing:-.04em;margin:18px 0 10px}
+p{color:var(--soft);margin:7px 0}small,footer{color:var(--soft);font-size:13px}
+dl{display:grid;grid-template-columns:repeat(4,1fr);padding:18px 0;gap:14px;border-block:1px solid #e2e9e8}
+dt{font-size:13px;font-weight:600}dd{margin:1px 0 0;font-size:clamp(21px,3vw,30px);font-weight:650;letter-spacing:-.03em}
+dl div:nth-child(2){color:var(--teal)}dl div:nth-child(3){color:var(--plum)}
+svg{width:100%;display:block;overflow:visible;cursor:crosshair;touch-action:pan-y}svg text{font-size:15px;fill:var(--soft)}
+input{width:100%;margin:8px 0;accent-color:var(--teal);cursor:pointer}
+.legend{display:flex;flex-wrap:wrap;gap:7px 24px;font-size:14px;margin:14px 0 4px}
+.legend b:first-child{color:var(--teal)}.legend b+ b{color:var(--plum)}
+details{margin:16px 0 22px}summary{cursor:pointer;font-weight:600}table{width:100%;font-size:14px;border-collapse:collapse;margin-top:12px}
+td,th{padding:6px 5px;text-align:right;border-bottom:1px solid #e4e8ea}tr.active{background:#e8f3ee}
+footer{border-top:1px solid #d7e0e1;padding-top:12px}
+@media(max-width:680px){main{margin:0;padding:20px 16px;border:0;border-radius:0}dl{grid-template-columns:1fr 1fr}svg text{font-size:21px}table{font-size:12px}}
+</style>
+<main>
+<header><b>AGX Xavier / Muse Glimmer 1.5</b><span id="status"></span></header>
+<h1>Prefill speed as history grows</h1>
+<p>The last block shows the cost of reading more tokens at this depth. The average includes all earlier, faster blocks.</p>
+<dl aria-live="polite">
+<div><dt>Tokens processed</dt><dd id="depth"></dd></div>
+<div><dt>Last block · tok/s</dt><dd id="local"></dd></div>
+<div><dt>Average · tok/s</dt><dd id="mean"></dd></div>
+<div><dt>Elapsed · min:sec</dt><dd id="time"></dd></div>
+</dl>
+<div class="legend"><b>● Last block</b><b>● Average since start</b></div>
+<svg role="img" aria-label="Measured prefill throughput in tokens per second over prompt length" id="chart" viewBox="0 0 856 345"></svg>
+<label for="range"><small id="legend">Explore the measured blocks</small></label>
+<input type="range" min="0" step="1" id="range">
+<p><small>Each full block has 16,384 tokens. Depth uses 1K = 1,024 tokens. Timings exclude model startup, generation and the separate Nsight replay.</small></p>
+<details><summary>Measured intervals</summary>
+<table><thead><tr><th>End token</th><th>Block tok/s</th><th>Mean tok/s</th><th>Block ms/token</th><th>Elapsed s</th></tr></thead><tbody id="table"></tbody></table>
+</details>
+<footer>muCtxProbe32A · Balanced GPU · FP16 KV · 1,024 tokens per microbatch · one uncached request</footer>
+</main>
+<script>
+const d=[[0, 16384, 227.07931975994788, 227.07931975994788, 72.151, 4.40374755859375], [16384, 32256, 190.592840760354, 207.5301747432895, 155.428, 5.246786794354839]], total=32256,last=d.length-1,end=d[last][1],maxY=Math.ceil(Math.max(...d.flatMap(p=>p.slice(2,4)))/50)*50;
+const el=id=>document.getElementById(id), fmt=n=>n.toLocaleString("en-US"), X=x=>56+776*x/end,Y=v=>299-265*v/maxY;
+const range=el("range"),svg=el("chart");
+el("status").textContent=end===total?"Full prompt measured":"In progress · "+fmt(end)+" of "+fmt(total);
+range.max=last;range.value=last;
+let s='<text x="5" y="18">tok/s</text>';
+for(let n=0;n<=maxY;n+=50)s+='<path stroke="#dbe4e5" d="M56 '+Y(n)+'H832"/><text text-anchor="end" x="46" y="'+(Y(n)+5)+'">'+n+'</text>';
+const step=Math.max(1,Math.ceil(last/6));
+for(let i=0;i<=last;i++)if((last-i)%step===0)s+='<text x="'+X(d[i][1])+'" y="328" text-anchor="middle">'+(d[i][1]/1024).toFixed(d[i][1]%1024?1:0)+'K</text>';
+for(const [k,c] of [[3,"#824085"],[2,"#00776d"]]){
+ s+='<polyline fill="none" stroke="'+c+'" stroke-width="3.5" points="'+d.map(p=>X(p[1])+','+Y(p[k])).join(" ")+'"/>';
+ for(const p of d)s+='<circle r="4" fill="'+c+'" cx="'+X(p[1])+'" cy="'+Y(p[k])+'"/>';
+}
+svg.innerHTML=s+'<g id="mark"></g>';
+el("table").innerHTML=d.map((p,i)=>'<tr id="i'+i+'">'+[fmt(p[1]),p[2].toFixed(2),p[3].toFixed(2),p[5].toFixed(3),p[4].toFixed(2)].map(x=>'<td>'+x+'</td>').join('')+'</tr>').join('');
+function show(i){
+ const [a,b,l,m,t]=d[i],x=X(b),sec=Math.round(t);
+ range.value=i;
+ el("depth").textContent=fmt(b);el("local").textContent=l.toFixed(1);el("mean").textContent=m.toFixed(1);
+ el("time").textContent=Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0');
+ el("mark").innerHTML='<path d="M'+x+' 31V299" stroke="#61757d" stroke-dasharray="4 4"/><rect x="-6" y="-6" width="12" height="12" transform="translate('+x+' '+Y(m)+') rotate(45)" fill="#824085" stroke="white" stroke-width="2"/><circle cx="'+x+'" cy="'+Y(l)+'" r="7" fill="#00776d" stroke="white" stroke-width="2"/>';
+ el("legend").textContent='Selected block · tokens '+fmt(a+1)+' through '+fmt(b);
+ range.setAttribute('aria-valuetext',fmt(b)+' tokens, '+l.toFixed(1)+' tokens per second for this block');
+ d.forEach((p,n)=>el("i"+n).classList.toggle("active",n===i));
+}
+range.oninput=()=>show(+range.value);
+svg.onpointerdown=svg.onpointermove=e=>{if(e.type==="pointermove"&&e.pointerType==="touch")return;
+ const rect=svg.getBoundingClientRect(),x=(e.clientX-rect.left)/rect.width*856;
+ show(d.reduce((a,p,i)=>Math.abs(X(p[1])-x)<Math.abs(X(d[a][1])-x)?i:a,0));};
+show(last);
+</script>
+</html>

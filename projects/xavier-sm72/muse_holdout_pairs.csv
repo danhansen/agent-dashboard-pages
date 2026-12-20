@@ -1,0 +1,4 @@
+control,test,labels,ppl_pct,p025,p975,accuracy_points,acc025,acc975,lower_loss_tasks
+heldMuseStock,heldMuseBalanced,11556,0.29467,0.10114,0.49244,0.09519,-0.08567,0.27067,22
+heldMuseStock,heldMuseFast,11556,1.28573,0.74498,1.83062,-0.15576,-0.49991,0.1536,17
+heldMuseStock,heldMuseNoLt,11556,0.00027,-0.08069,0.07697,0.07788,-0.02607,0.17778,28

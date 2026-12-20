@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en"><meta name="robots" content="noindex,nofollow,noarchive"><meta name="referrer" content="no-referrer"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pipeline timing · Muse on two Xaviers</title><style>
+*{box-sizing:border-box}body{margin:0;font:15px/1.55 system-ui,sans-serif;color:#173042;background:#f5f7f7;font-variant-numeric:tabular-nums}
+main{max-width:1080px;margin:36px auto;padding:0 20px}h1,h2,h3,p{margin:0 0 8px}h1{font-size:clamp(1.8rem,4vw,2.56rem);line-height:1.16;letter-spacing:-.04em}
+h2{font-size:1.2rem}p,small{color:#526671}small{font-size:.84rem}a{color:#076a61;text-underline-offset:3px}
+.kicker{color:#116b62;letter-spacing:.13em;text-transform:uppercase;font-size:.82rem;font-weight:750;margin-bottom:7px}
+.panel,.hero{padding:21px 24px;background:#fff;border-radius:14px;border:1px solid #d3deda;margin:16px 0}
+.hero{background:#173747;color:#fff;display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px}
+.hero b{display:block;color:#fff;font-size:clamp(1.7rem,4vw,2.5rem);letter-spacing:-.035em;line-height:1.3}.hero .project b{color:#82e5c9}
+.hero small{color:#c5dbe3}.hero span{font-size:.86rem;font-weight:520}
+.controls{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 20px}label{font-weight:650;font-size:.85rem;display:block}
+select{display:block;border:1px solid #a8bbc3;border-radius:6px;background:white;padding:7px 10px;width:100%;color:#123242;font:15px system-ui;margin-top:5px}
+input{display:block;width:100%;margin:12px 0 0;accent-color:#076a61}output{float:right;color:#076a61}
+ul{margin:8px 0;padding-left:20px}.note{background:#edf5f3;border-radius:8px;padding:11px 14px;margin:12px 0 0;font-size:.91rem}
+.line{display:grid;grid-template-columns:105px minmax(40px,1fr) 88px;gap:12px;align-items:center;font-size:.87rem;margin-top:12px}.line b{text-align:right}
+.track{display:flex;overflow:hidden;align-items:stretch;height:26px;background:#eff2f2;border-radius:6px}.part{height:100%}
+.key{display:flex;flex-wrap:wrap;gap:8px 16px;font-size:.86rem;margin:17px 0}.swatch{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px}
+table{width:100%;border-collapse:collapse;white-space:nowrap}th,td{text-align:right;border-bottom:1px solid #dfebed;padding:8px 10px;font-size:.9rem}th{font-size:.78rem;color:#49616d}
+td:first-child,th:first-child{text-align:left;padding-left:2px}td:first-child{font-weight:630}.scroll{overflow:auto}
+summary{cursor:pointer;font-weight:650}details{margin-top:14px}details p{margin-top:8px}footer{font-size:.88rem;margin-bottom:32px}.active td{background:#edf5f3}
+@media(max-width:720px){.controls{grid-template-columns:repeat(2,minmax(0,1fr))}.hero{grid-template-columns:repeat(2,1fr)}.hero>div:last-child{grid-column:1/-1}
+ main{padding:0 12px;margin-top:20px}.panel,.hero{padding:16px}.line{grid-template-columns:78px 1fr 80px;gap:6px}}
+@media(max-width:480px){.controls{grid-template-columns:1fr}.hero b{font-size:1.56rem}.line{font-size:.8rem;grid-template-columns:65px 1fr 67px}.panel{padding:12px}}
+
+.hero{grid-template-columns:repeat(3,minmax(0,1fr))}
+.plot{display:grid;grid-template-columns:80px 1fr;row-gap:6px;font-size:.85rem;align-items:center;margin:16px 0}
+.row{position:relative;min-width:0;height:32px;background:#eff2f2;border-radius:4px;overflow:hidden}
+.band{position:absolute;height:100%;display:flex;align-items:center;justify-content:center;color:white;font-size:.79rem;overflow:hidden;white-space:nowrap}
+.a{background:#087b70}.b{background:#45617e}.draft{background-image:repeating-linear-gradient(-55deg,transparent 0px,transparent 4px,#ffffff44 4px,#ffffff44 6px)}
+.timeline{display:flex;justify-content:space-between;color:#526671;grid-column:2}
+.heading{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:8px}
+button{border:1px solid #a7c5bf;background:#edf5f3;color:#125850;padding:6px 12px;cursor:pointer;font:600 .84rem system-ui;border-radius:6px}
+nav{display:flex;gap:1.1rem;font-size:.9rem;margin-bottom:14px;flex-wrap:wrap;align-items:baseline}
+@media(max-width:810px){.hero{grid-template-columns:repeat(2,minmax(0,1fr))}.hero>div:last-child{grid-column:1/-1}.hero b{font-size:1.65rem}}
+@media(max-width:500px){.hero b{font-size:1.34rem}.plot{grid-template-columns:59px 1fr}.heading{display:block}}
+</style>
+<main>
+<nav><strong>Pipeline split</strong><span>Feed-forward test in progress</span><a href="muse_long.html">Long-answer quality</a></nav>
+<div class="kicker">Muse Glimmer 1.5 · Balanced · DFlash2</div>
+<h1>Where the pipeline waits</h1>
+<p>Two Xaviers each run a consecutive set of layers. The time estimates use single-board traces. The first board needs the verified tokens and the draft needs hidden states as late as layer 50 before starting the next step for that session.</p>
+<section class="hero">
+<div><small>One board · measured</small><b id="single"></b><span id="base"></span></div>
+<div class="project"><small>Pipeline · one session</small><b id="one"></b><span id="latency"></span></div>
+<div><small>Pipeline · two sessions</small><b id="two"></b><span id="efficiency"></span></div>
+</section>
+<section class="panel">
+<div class="controls">
+<label>Workload<select id="task"><option value="code">C bit count</option><option value="rust">Rust interval merge</option><option value="prose">English field report</option><option value="pp2048">C after 2K tokens</option><option value="pp8192">C after 8K tokens</option></select></label>
+<label>Draft runs on<select id="side"><option value="A">Xavier A · first stage</option><option value="B">Xavier B · last stage</option></select></label>
+<label>Layers on Xavier A <output id="c"></output><input id="cut" type="range" min="1" max="51" value="26" step="1"></label>
+<label>Useful full-duplex rate<select id="link"><option value="gen3">Gen3 ×8 · 7.09 GB/s</option><option value="gen4">100G at 90% · 11.25 GB/s</option><option value="gen4max">Gen4 ×8 · 14.18 GB/s</option><option value="one">1 Gb/s · 0.125 GB/s</option></select></label>
+<label>Extra delay each way <output id="u"></output><input id="delay" type="range" min="0" max="2000" value="100" step="10"></label>
+<label>Independent sessions<select id="streams"><option value="1">1 · one prompt</option><option value="2">2 · overlapping prompts</option></select></label>
+</div>
+<div class="heading"><span id="stages"></span><button id="balance">Balance two sessions</button></div>
+<div class="plot">
+<strong>Xavier A</strong><div class="row" id="A"></div>
+<strong>Xavier B</strong><div class="row" id="B"></div>
+<div class="timeline"><span>0 ms</span><span id="mid"></span><span id="end"></span></div></div>
+<div class="key"><span><i class="swatch a"></i>Session 1</span><span><i class="swatch b"></i>Session 2</span><span><i class="swatch a draft"></i>Draft and other work</span><span><i class="swatch" style="background:#eff2f2"></i>Waiting</span></div>
+<p class="note" id="note" aria-live="polite"></p>
+<p id="replicas"></p></section>
+<section class="panel"><h2>Can we split one 16-row verification into waves?</h2>
+<p id="width"></p>
+<p id="ahead"></p><p id="extended"></p>
+<details><summary>Timing model and limits</summary>
+<p>The 52-layer target contributes one continuous run of 417 narrow projections, with attention and normalization between them. The kernel times through each layer’s down projection set the cut. Time left in the actual server step goes to the draft board, including sampling, cache updates, control overhead and any timing mismatch. The plot places that work before stage A or after stage B in steady state.</p>
+<p>The wire estimate includes one FP32 residual, all nonlocal DFlash2 features from layers 2, 14, 26, 38 and 50 at full width, and a 4 KiB control message. One combined transfer in each direction is assumed. Transfer time is omitted from the busy bands. Set the extra delay to include staging, network setup and scheduling costs. The Gen4 ×8 maximum shown at 90% needs a fabric faster than one 100G port.</p>
+<p>The two-session figure is a steady-state upper bound for two similar requests. It assumes the two stages can overlap perfectly, with no extra memory pressure, contention or queue delays. The single-board baseline already fits in 32 GB. For independent requests, running one complete model per board is a useful comparison.</p>
+<p id="sources"></p>
+</details></section>
+<footer><a href="muse_pipe_stages.csv">All cuts</a> · <a href="muse_pipe_copy.csv">Prefix reuse</a> · <a href="muse_pipe_splits_wideFinal.csv">Wave timings</a></footer></main>
+<script id="raw" type="application/json">{"records":[{"name":"muDBalanced","mode":"Balanced","case":"code","coverage":"short","steps":27,"one_ms":294.3637,"one_tps":24.6155,"yield_step":7.2459,"target_ms":238.1038791111111,"head_ms":10.916238222222205,"other_ms":56.259820888888896,"prefix":[4.456301037037037,8.870019555555555,13.22547674074074,17.608725333333332,21.990592,26.41331437037037,30.817851259259257,35.202529185185185,39.60159288888889,44.02218666666666,48.41314133333333,52.786775703703704,57.16876799999999,61.55776355555555,65.95812385185185,70.31168711111111,74.68290488888888,79.07604977777777,83.46869807407407,87.757728,92.12773096296296,96.48780325925925,100.84606577777777,105.15051614814814,109.44899199999999,113.7587282962963,118.08945422222222,122.39543111111111,126.70688355555555,131.01935407407407,135.35041303703704,139.65500088888888,143.9681351111111,148.2879822222222,152.60757925925927,156.89835496296297,161.20552177777776,165.5379591111111,169.91506607407408,174.30858903703702,178.7402962962963,183.1673351111111,187.55205333333333,191.9538311111111,196.34797155555555,200.7594797037037,205.15548444444443,209.55756444444444,213.9434477037037,218.32634785185184,222.72112829629629,227.1876408888889]},{"name":"muDBalanced","mode":"Balanced","case":"rust","coverage":"short","steps":25,"one_ms":293.8254,"one_tps":23.8237,"yield_step":7.0,"target_ms":237.33383551999998,"head_ms":10.831563520000003,"other_ms":56.49156448000002,"prefix":[4.43464704,8.83964288,13.17191424,17.53851264,21.909154559999998,26.30332544,30.682115839999998,35.03727104,39.430608639999996,43.824668159999995,48.18510592,52.54196224,56.90957312,61.28498816,65.6761472,70.02348416,74.37842047999999,78.73131391999999,83.11566336,87.39455616,91.74414463999999,96.09671039999999,100.45686656,104.74710911999999,109.04422783999999,113.34471807999999,117.65637504,121.94775039999999,126.25934079999999,130.57193088,134.89327487999998,139.20982272,143.51926784,147.83943168,152.155072,156.44448512,160.76752512,165.0887296,169.44999167999998,173.81786624,178.2195456,182.60618879999998,186.96176512,191.34231552,195.73599872,200.15756032,204.5509056,208.93711104,213.30781184,217.66437248,222.04802816,226.50227199999998]},{"name":"muDBalanced","mode":"Balanced","case":"prose","coverage":"short","steps":25,"one_ms":291.9524,"one_tps":10.7791,"yield_step":3.14697,"target_ms":237.346848,"head_ms":10.83150336,"other_ms":54.60555200000002,"prefix":[4.451381759999999,8.85982848,13.21545856,17.58760192,21.95412224,26.366449919999997,30.76280448,35.120125439999995,39.51245952,43.90896384,48.25786752,52.60793216,56.99033984,61.36217344,65.74419712,70.07590911999999,74.42553088,78.7850816,83.16293632,87.43590144,91.80710144,96.1601408,100.52016256,104.81065984,109.10266623999999,113.40326528,117.70715648,121.98671488,126.29640192,130.6017344,134.92386688,139.22747264,143.5358976,147.84808063999998,152.1643904,156.46397055999998,160.7745344,165.08582912,169.45464447999998,173.8233984,178.22515583999999,182.63795328,186.99557504,191.3958848,195.78101759999998,200.19190655999998,204.57453568,208.95620864,213.32907519999998,217.69863039999998,222.07916415999998,226.51534464]},{"name":"muDDeepBalanced","mode":"Balanced","case":"pp2048","coverage":"short","steps":23,"one_ms":303.0011,"one_tps":23.6233,"yield_step":7.15789,"target_ms":244.12313460869564,"head_ms":10.828208695652165,"other_ms":58.87796539130437,"prefix":[4.575565913043478,9.102391652173912,13.536052869565216,18.05857252173913,22.58069008695652,27.0944292173913,31.62069565217391,36.08995756521739,40.577812869565214,45.071316869565216,49.571802434782605,54.09026365217391,58.60173078260869,63.13652313043478,67.6457307826087,72.14834226086955,76.6267227826087,81.13013982608695,85.60051756521739,90.08742260869565,94.59170782608695,99.07517773913042,103.4983304347826,107.91399652173912,112.3271652173913,116.75067408695652,121.17648973913043,125.59500939130434,130.0374233043478,134.4972424347826,138.94842573913044,143.40519095652172,147.88299826086956,152.33782260869563,156.7892744347826,161.2354532173913,165.69233113043478,170.178048,174.67986921739129,179.19903304347827,183.71948382608696,188.20214260869565,192.71220869565215,197.22143582608695,201.74437982608694,206.25077982608695,210.73855304347825,215.23850991304346,219.70608695652174,224.22842991304347,228.7556563478261,233.29492591304347]},{"name":"muDDeepBalanced","mode":"Balanced","case":"pp8192","coverage":"short","steps":29,"one_ms":325.7344,"one_tps":18.8781,"yield_step":6.14925,"target_ms":266.1138427586207,"head_ms":10.804216275862103,"other_ms":59.62055724137929,"prefix":[4.971552,9.91527724137931,14.76231172413793,19.700942344827585,24.65269296551724,29.590525793103446,34.55657489655172,39.4591128275862,44.37312882758621,49.272479999999995,54.176671999999996,59.09867917241379,64.03257379310344,68.99051806896551,73.92399999999999,78.84946868965517,83.76552606896551,88.69391117241379,93.60373186206895,98.53459972413793,103.47032827586206,108.36553931034483,113.1922372413793,118.02654455172413,122.8729688275862,127.71912496551724,132.56545324137932,137.40908468965517,142.2639955862069,147.1379332413793,151.99865048275862,156.85560717241378,161.73938868965516,166.60986262068965,171.48396027586207,176.3553864827586,181.23118455172414,186.15393103448275,191.08552717241378,196.04454731034483,201.00352110344826,205.93189296551722,210.90631944827587,215.8499056551724,220.803404137931,225.74239999999998,230.65981903448275,235.56815779310344,240.46223448275862,245.40055613793103,250.34655227586205,255.3096264827586]}],"wave":{"one":246.03024,"even":360.6599402153795,"best":316.2087590545633,"widths":"1+15"},"copy":"Using only the accepted prefix, copying a recent matching token sequence supplied a correct next handoff 1 time in 366 opportunities across the four coding prompts.","extra":""}</script>
+<script>
+"use strict";
+const el=s=>document.getElementById(s),data=JSON.parse(el("raw").textContent),ms=v=>v.toFixed(1)+" ms",tps=v=>v.toFixed(1)+" tok/s";
+const live=()=>data.records.find(x=>x.case===el("task").value);
+function plan(r,c,side){
+  const rate={gen3:64*128/130*.9,gen4:90,gen4max:128*128/130*.9,one:1}[el("link").value];
+  const lag=Number(el("delay").value)/1e3,early=side==="A",d=r.other_ms;
+  const a=r.prefix[c-1]+(early?d:0),b=r.one_ms-a;
+  const t=[2,14,26,38,50],packet=16*6656*4;
+  const send=packet*(early?1:1+t.filter(k=>k<c).length),recv=4096+packet*(early?t.filter(k=>k>c).length:0);
+  const f=send*8e-6/rate+lag,q=recv*8e-6/rate+lag,step=a+b+f+q;
+  const one=r.yield_step*1e3/step,two=r.yield_step*1e3/Math.max(a,b,f,q,step/2);
+  return {c,a,b,f,q,d,early,step,one,two,side,send,recv};
+}
+function plot(p,n){
+  const ready=[0,0],bands=[[],[]];
+  let a=0,b=0,f=0,q=0;
+  for(let k=0;k<4;k++){
+    const i=k%n,label=i+1,s=Math.max(a,ready[i]);
+    if(p.early)bands[0].push([s,p.d,label,true]);
+    bands[0].push([s+(p.early?p.d:0),p.a-(p.early?p.d:0),label,false]);
+    a=s+p.a;f=Math.max(f,a)+p.f;
+    const t=Math.max(b,f);
+    bands[1].push([t,p.b-(p.early?0:p.d),label,false]);
+    if(!p.early)bands[1].push([t+p.b-p.d,p.d,label,true]);
+    b=t+p.b;q=Math.max(q,b)+p.q;ready[i]=q;
+  }
+  for(const [j,key] of ["A","B"].entries()){
+    el(key).innerHTML=bands[j].map(([s,t,i,draft])=>'<span class="band '+(i===1?"a":"b")+(draft?" draft":"")+'" style="left:'+s*100/q+'%;width:'+t*100/q+'%" title="Session '+i+' · '+(draft?"Other work":"Target")+' · '+ms(t)+'">'+(t/q>.045&&!draft?i:"")+'</span>').join("");
+  }
+  el("mid").textContent=ms(q/2);el("end").textContent=ms(q);
+}
+function draw(){
+  const r=live(),p=plan(r,Number(el("cut").value),el("side").value),n=Number(el("streams").value);
+  el("single").textContent=tps(r.one_tps);el("one").textContent=tps(p.one);el("two").textContent=tps(p.two);
+  el("base").textContent=r.yield_step.toFixed(2)+" tokens per step";
+  el("latency").textContent=ms(p.step)+" per step";
+  el("efficiency").textContent="Combined upper bound · "+tps(p.two/2)+" each";
+  el("c").textContent=p.c+" / 52";el("u").textContent=el("delay").value+" µs";
+  el("stages").textContent="A runs "+p.c+" layers in "+ms(p.a)+". B runs "+(52-p.c)+" in "+ms(p.b)+".";
+  plot(p,n);
+  el("note").textContent=(n===1?"One session pays for both stages in sequence.":"A different prompt can use the first stage while the first prompt finishes on B.")+" Each step moves "+((p.send+p.recv)/1e6).toFixed(2)+" MB across the link, taking "+(p.f+p.q).toFixed(2)+" ms with delays.";
+  el("replicas").textContent="Two separate replicas could deliver "+tps(2*r.one_tps)+" combined if both boards sustain the measured single-request rate.";
+  el("width").textContent="A full target pass took "+ms(data.wave.one)+". With free transfers, the best two 8-row waves would take "+ms(data.wave.even)+". The best of all smaller waves took an estimated "+ms(data.wave.best)+" with widths "+data.wave.widths+". Both halves still read their assigned weights for each wave.";
+  el("ahead").textContent=data.copy;
+  el("extended").textContent=data.extra;
+  el("sources").textContent="The stage estimate uses "+r.steps+" complete target passes from "+(r.coverage==="same"?"a full-length":"a shortened")+" profile. The wave experiment measured every verification width from 1 to 16 after a 512-token prompt. The split search includes all 51 boundaries and all 32,767 nontrivial ordered subdivisions.";
+}
+for(const k of ["task","link","cut","side","delay","streams"])el(k).oninput=draw;
+el("balance").onclick=()=>{
+  let best=null;
+  for(let c=1;c<=51;c++)for(const side of ["A","B"]){
+    const p=plan(live(),c,side);if(!best||p.two>best.two)best=p;
+  }
+  el("side").value=best.side;el("cut").value=String(best.c);el("streams").value="2";draw();
+};
+draw();
+</script></html>

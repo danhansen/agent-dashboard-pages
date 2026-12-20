@@ -1,0 +1,6 @@
+control,test,labels,ppl_pct,p025,p975,accuracy_points,acc025,acc975,lower_loss_tasks
+lossMuseStock,lossMuseBalanced,8849,0.12151,0.0193,0.21738,0.0113,-0.12271,0.1437,73
+lossMuseStock,lossMuseFast,8849,0.10607,-0.18248,0.37885,-0.0113,-0.20514,0.17137,67
+lossMuseStock,lossMuseNoLt,8849,-0.00848,-0.04777,0.02868,0.0113,-0.07022,0.09855,79
+lossMuseStock,lossMuseReady,8849,0.09733,-0.1849,0.37078,0.0,-0.19386,0.18424,70
+lossMuseStock,lossMuseUncached,8849,0.10607,-0.18248,0.37885,-0.0113,-0.20514,0.17137,67

@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en"><head><meta name="robots" content="noindex,nofollow,noarchive"><meta name="referrer" content="no-referrer"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Muse prefill · INT8 throughput on Xavier</title>
+<style>
+:root{font-family:system-ui,sans-serif;color:#152b35;background:#f4f5ef;--rule:#bccbc8;--sea:#007568;--ocean:#365b9d;--red:#b03e22}
+body{max-width:985px;margin:auto;padding:30px clamp(12px,4vw,58px) 36px}h1{font-size:clamp(1.55rem,3.6vw,2.4rem);font-weight:650;letter-spacing:-.036em;margin:4px 0 8px}h2{font-size:1.18rem;margin:0 0 6px;letter-spacing:-.02em}
+.kicker{letter-spacing:.14em;font-size:.75rem;font-weight:700;color:var(--sea)}p{line-height:1.56;font-size:.96rem;max-width:900px;margin:7px 0 14px}b,.fig{font-variant-numeric:tabular-nums}
+.controls{display:grid;grid-template-columns:1fr 1fr 1fr;gap:28px;margin:22px 0 10px;align-items:start}
+label,small,.small{font-size:.83rem;display:block;color:#3b5157;line-height:1.5}select,input[type=range]{display:block;width:100%;box-sizing:border-box;margin:8px 0;accent-color:var(--sea)}
+input[type=checkbox]{accent-color:var(--sea);vertical-align:-2px;margin-right:8px}output{float:right;font-weight:650;color:#122f36}select{background:white;border:1px solid var(--rule);padding:7px;border-radius:5px;color:inherit}
+.measurements{border:solid var(--rule);border-width:1px 0;margin:18px 0;padding:17px 0;display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.fig{font-size:clamp(1.38rem,3.4vw,2.05rem);font-weight:600;letter-spacing:-.025em;line-height:1.4}
+.plot{padding:20px 23px 14px;background:#fff;border-radius:10px;border:1px solid #dae4e1; margin:16px 0}
+.key{display:flex;gap:18px;flex-wrap:wrap;line-height:1.5;font-size:.8rem;margin:8px 0}
+.key span:before{content:"";display:inline-block;height:.74em;width:.74em;background:var(--swatch);margin-right:5px;border-radius:2px}
+svg{width:100%;display:block;overflow:visible;font-size:13px}#zoom{width:100%;min-width:585px}#chart{min-width:580px}
+.scroll{overflow-x:auto}details{margin-top:19px;border-top:1px solid var(--rule);padding:10px 0}summary{cursor:pointer;font-weight:640}a{color:var(--sea)}code{font-size:.9em}
+@media(max-width:670px){body{padding-top:17px}.controls{grid-template-columns:1fr 1fr;gap:10px 20px}.controls label:first-child{grid-column:1/-1}.measurements{grid-template-columns:1fr 1fr}.plot{padding:12px}.key{gap:10px}}
+
+.figs{display:grid;grid-template-columns:1fr 1fr;gap:28px}
+.breakdown{display:flex;width:100%;height:26px;border-radius:4px;overflow:hidden;margin:12px 0}
+.attribution{display:grid;grid-template-columns:auto minmax(4.3rem,1fr) auto auto;gap:8px 14px;align-items:center;min-width:332px}
+.attribution .caption,.label{font-size:.78rem;color:#3b5157}
+.attribution div{text-align:right;font-variant-numeric:tabular-nums;font-size:.84rem}
+.attribution div:nth-child(4n+1){text-align:left}
+.track{background:#e6eae8;height:12px;border-radius:2px;overflow:hidden}.track i{display:block;height:100%;background:var(--sea)}
+#detail .track{background:#e5e7df}
+.cost{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:9px;margin:10px 0;font-size:.85rem;font-variant-numeric:tabular-nums}.cost i{width:11px;height:11px;border-radius:2px}
+#cost{margin-bottom:22px}
+.plot h2{margin-top:0}
+button{background:#fff;color:#264459;border:1px solid var(--rule);border-radius:5px;padding:6px 11px;cursor:pointer;font-weight:600}
+button:hover{background:#e6faf5}
+#rate{color:#00685d}.result{border-block:1px solid #a1b3b0;padding:14px 0;margin-bottom:6px;display:flex;justify-content:space-between;align-items:center;gap:15px}
+#prediction{display:flex;justify-content:space-between;gap:22px;align-items:center;flex-wrap:wrap}
+h1{max-width:900px}.controls{grid-template-columns:1fr 1fr;gap:16px 36px}
+#run{width:min(100%,430px);display:inline-block;margin:0 0 0 12px;font-size:.97rem}
+#detail{margin:12px 0 14px}.attribution .caption{font-size:.7rem}
+#above{margin-top:20px}
+.unit{font-size:.82rem;font-weight:400;letter-spacing:0}
+@media(max-width:842px){.figs{grid-template-columns:1fr;gap:6px}.controls label:first-child{grid-column:auto}.plot{padding:15px 12px}.attribution{gap:7px}.result{flex-wrap:wrap}#run{margin-left:0;display:block}}
+@media(max-width:430px){.controls{grid-template-columns:1fr}.fig{font-size:1.44rem}.attribution{min-width:0;grid-template-columns:auto 1fr auto auto;gap:9px}.attribution div{font-size:.76rem}}
+</style></head><body>
+<div class="kicker">MUSE GLIMMER 1.5 &nbsp; / &nbsp; JETSON AGX XAVIER</div>
+<h1>How close is INT8 prefill to peak?</h1>
+<p>Each prompt runs 411 INT8 matrix multiplies on the GPU. The reference is the fastest register-only IMMA measurement on the same board, with the GPU running at 1,377 MHz.</p>
+<label>Trace <select id="run"></select></label>
+<div class="measurements">
+<div><small>Useful INT8 throughput</small><div class="fig" id="tops"></div></div>
+<div><small>Share of measured peak</small><div class="fig" id="pct"></div></div>
+<div><small>Time in INT8 GEMMs</small><div class="fig" id="gemm"></div></div>
+<div><small>Server prefill</small><div class="fig" id="pp"></div></div>
+</div>
+<div class="figs">
+<section><h2>Throughput by projection</h2>
+<small>The bars compare useful work per second to <b id="peak"></b> TOPS. The last column estimates the time saved if that group reached peak.</small>
+<div id="detail" class="attribution"></div><small id="main"></small>
+</section>
+<section><h2>Where the time goes</h2><small id="wall"></small>
+<div id="bands" class="breakdown"></div>
+<div id="cost"></div></section>
+</div>
+<section class="plot">
+<h2>What could faster kernels save?</h2>
+<small>Adjust one cost at a time, or combine them. The sliders model the same prompt with unchanged work in every other stage.</small>
+<div class="controls">
+<label>Close the INT8 throughput gap <output for="gap" id="gapLabel"></output><input id="gap" type="range" min="0" max="100" value="100" step="5"></label>
+<label>Remove weight conversion time <output for="pack" id="packLabel"></output><input id="pack" type="range" min="0" max="100" value="0" step="5"></label>
+</div>
+<div class="result"><div id="prediction" aria-live="polite"><div><small>Modeled prefill</small><div class="fig" id="rate"></div></div><div><small>Time saved per prompt</small><div class="fig" id="seconds"></div></div></div><button id="reset" type="button">Show measured speed</button></div>
+<small id="estimate"></small>
+</section>
+<details open><summary>How to read the measurements</summary>
+<p id="source"></p>
+<p>The useful INT8 rate counts two operations per multiply-add at the matrix dimensions read from the model. Nsight Systems recorded the kernel names, grid sizes, and durations in a separate run with matching token IDs. The percentage of peak describes achieved arithmetic throughput. The GPU driver failed during a separate hardware-counter pass, so there is no reading of active Tensor Core cycles.</p>
+<p>CUDA’s occupancy calculator gives a ceiling of 8 resident warps out of 64 per streaming multiprocessor for the 2,048-token GEMMs. A 256-thread block needs 57,344 registers, leaving too few for another block. A small number of warps can keep the arithmetic units busy when they have enough independent work.</p>
+<p>Projected speed uses the measured server rate times the ratio of original to modeled trace time. Weight conversion includes per-row scaling and Q4_K to INT8 conversion. Removing all of it is an upper bound. A real cache uses extra RAM and must first be filled. The model keeps launch gaps, synchronization and other work fixed.</p>
+</details>
+<script>
+const runs=[{"n":2048,"variant":"mRelease","run":"muPOrigin","idx":"4","wall":7127.11846,"ttft":7.108897,"actual":288.229,"cost":{"gemm":5277.02256,"fa":466.03984,"weights":388.0887,"misc":637.7703999999995,"glu":358.19696},"detail":[{"run":"muPOrigin","index":"4","case":"pp2048","n":2048,"field":"ffn_up","m":19968,"k":6656,"calls":102,"ms":2938.44464,"tops":18.8969,"peak_tops":21.907138,"peak_pct":86.259,"wall_pct":41.23,"pp":"288.229","perfect_saved_ms":403.7692,"perfect_gemm_pp":304.62},{"run":"muPOrigin","index":"4","case":"pp2048","n":2048,"field":"ffn_down","m":6656,"k":19968,"calls":51,"ms":1374.38227,"tops":20.20089,"peak_tops":21.907138,"peak_pct":92.211,"wall_pct":19.284,"pp":"288.229","perfect_saved_ms":107.0446,"perfect_gemm_pp":291.74},{"run":"muPOrigin","index":"4","case":"pp2048","n":2048,"field":"attn_q","m":4096,"k":6656,"calls":103,"ms":604.97949,"tops":19.01209,"peak_tops":21.907138,"peak_pct":86.785,"wall_pct":8.489,"pp":"288.229","perfect_saved_ms":79.9487,"perfect_gemm_pp":290.62},{"run":"muPOrigin","index":"4","case":"pp2048","n":2048,"field":"attn_output","m":6656,"k":4096,"calls":51,"ms":320.92675,"tops":17.74588,"peak_tops":21.907138,"peak_pct":81.005,"wall_pct":4.503,"pp":"288.229","perfect_saved_ms":60.96,"perfect_gemm_pp":289.84},{"run":"muPOrigin","index":"4","case":"pp2048","n":2048,"field":"attn_k","m":256,"k":6656,"calls":104,"ms":38.28941,"tops":18.95693,"peak_tops":21.907138,"peak_pct":86.533,"wall_pct":0.537,"pp":"288.229","perfect_saved_ms":5.1564,"perfect_gemm_pp":287.57}],"summary":{"run":"muPOrigin","index":"4","case":"pp2048","n":2048,"field":"all","m":0,"k":0,"calls":411,"ms":5277.02256,"tops":19.18016,"peak_tops":21.907138,"peak_pct":87.552,"wall_pct":74.044,"pp":"288.229","perfect_saved_ms":656.8789,"perfect_gemm_pp":316.54}},{"n":512,"variant":"mRelease","run":"muPOrigin","idx":"5","wall":2024.50528,"ttft":2.023788,"actual":253.311,"cost":{"gemm":1322.5982999999999,"weights":392.076,"misc":171.4721700000003,"glu":91.76198,"fa":46.59683},"detail":[{"run":"muPOrigin","index":"5","case":"pp512","n":512,"field":"ffn_up","m":19968,"k":6656,"calls":102,"ms":738.2672,"tops":18.80332,"peak_tops":21.907138,"peak_pct":85.832,"wall_pct":36.469,"pp":"253.311","perfect_saved_ms":104.5983,"perfect_gemm_pp":266.7},{"run":"muPOrigin","index":"5","case":"pp512","n":512,"field":"ffn_down","m":6656,"k":19968,"calls":51,"ms":341.41024,"tops":20.33019,"peak_tops":21.907138,"peak_pct":92.802,"wall_pct":16.865,"pp":"253.311","perfect_saved_ms":24.5758,"perfect_gemm_pp":256.03},{"run":"muPOrigin","index":"5","case":"pp512","n":512,"field":"attn_q","m":4096,"k":6656,"calls":103,"ms":150.34294,"tops":19.12614,"peak_tops":21.907138,"peak_pct":87.306,"wall_pct":7.427,"pp":"253.311","perfect_saved_ms":19.0852,"perfect_gemm_pp":255.33},{"run":"muPOrigin","index":"5","case":"pp512","n":512,"field":"attn_output","m":6656,"k":4096,"calls":51,"ms":79.42301,"tops":17.92656,"peak_tops":21.907138,"peak_pct":81.83,"wall_pct":3.923,"pp":"253.311","perfect_saved_ms":14.4313,"perfect_gemm_pp":254.74},{"run":"muPOrigin","index":"5","case":"pp512","n":512,"field":"attn_k","m":256,"k":6656,"calls":104,"ms":13.15491,"tops":13.79427,"peak_tops":21.907138,"peak_pct":62.967,"wall_pct":0.65,"pp":"253.311","perfect_saved_ms":4.8717,"perfect_gemm_pp":253.53}],"summary":{"run":"muPOrigin","index":"5","case":"pp512","n":512,"field":"all","m":0,"k":0,"calls":411,"ms":1322.5983,"tops":19.13168,"peak_tops":21.907138,"peak_pct":87.331,"wall_pct":65.334,"pp":"253.311","perfect_saved_ms":167.5624,"perfect_gemm_pp":275.74}},{"n":2048,"variant":"mTailD","run":"muPBalanced","idx":"6","wall":7566.51318,"ttft":7.569831,"actual":270.68,"cost":{"gemm":5246.94966,"weights":527.67984,"fa":465.65862,"correction":640.1900499999999,"misc":456.72457999999955,"glu":229.31043},"detail":[{"run":"muPBalanced","index":"6","case":"pp2048","n":2048,"field":"ffn_up","m":19968,"k":6656,"calls":102,"ms":2929.1591,"tops":18.9568,"peak_tops":21.907138,"peak_pct":86.533,"wall_pct":38.713,"pp":"270.68","perfect_saved_ms":394.4837,"perfect_gemm_pp":285.56},{"run":"muPBalanced","index":"6","case":"pp2048","n":2048,"field":"ffn_down","m":6656,"k":19968,"calls":51,"ms":1357.63088,"tops":20.45014,"peak_tops":21.907138,"peak_pct":93.349,"wall_pct":17.943,"pp":"270.68","perfect_saved_ms":90.2932,"perfect_gemm_pp":273.94},{"run":"muPBalanced","index":"6","case":"pp2048","n":2048,"field":"attn_q","m":4096,"k":6656,"calls":103,"ms":604.92714,"tops":19.01373,"peak_tops":21.907138,"peak_pct":86.792,"wall_pct":7.995,"pp":"270.68","perfect_saved_ms":79.8963,"perfect_gemm_pp":273.56},{"run":"muPBalanced","index":"6","case":"pp2048","n":2048,"field":"attn_output","m":6656,"k":4096,"calls":51,"ms":317.01626,"tops":17.96478,"peak_tops":21.907138,"peak_pct":82.004,"wall_pct":4.19,"pp":"270.68","perfect_saved_ms":57.0495,"perfect_gemm_pp":272.73},{"run":"muPBalanced","index":"6","case":"pp2048","n":2048,"field":"attn_k","m":256,"k":6656,"calls":104,"ms":38.21629,"tops":18.9932,"peak_tops":21.907138,"peak_pct":86.699,"wall_pct":0.505,"pp":"270.68","perfect_saved_ms":5.0833,"perfect_gemm_pp":270.85}],"summary":{"run":"muPBalanced","index":"6","case":"pp2048","n":2048,"field":"all","m":0,"k":0,"calls":411,"ms":5246.94966,"tops":19.29009,"peak_tops":21.907138,"peak_pct":88.054,"wall_pct":69.345,"pp":"270.68","perfect_saved_ms":626.806,"perfect_gemm_pp":295.12}},{"n":512,"variant":"mTailD","run":"muPBalanced","idx":"3","wall":2246.99088,"ttft":2.245525,"actual":228.284,"cost":{"gemm":1323.6747599999999,"weights":534.6953599999999,"correction":161.15478,"misc":122.5492800000001,"glu":58.45088,"fa":46.46582},"detail":[{"run":"muPBalanced","index":"3","case":"pp512","n":512,"field":"ffn_up","m":19968,"k":6656,"calls":102,"ms":738.34966,"tops":18.80122,"peak_tops":21.907138,"peak_pct":85.822,"wall_pct":32.861,"pp":"228.284","perfect_saved_ms":104.6808,"perfect_gemm_pp":239.01},{"run":"muPBalanced","index":"3","case":"pp512","n":512,"field":"ffn_down","m":6656,"k":19968,"calls":51,"ms":340.71398,"tops":20.37174,"peak_tops":21.907138,"peak_pct":92.991,"wall_pct":15.164,"pp":"228.284","perfect_saved_ms":23.8796,"perfect_gemm_pp":230.32},{"run":"muPBalanced","index":"3","case":"pp512","n":512,"field":"attn_q","m":4096,"k":6656,"calls":103,"ms":152.18326,"tops":18.89485,"peak_tops":21.907138,"peak_pct":86.25,"wall_pct":6.773,"pp":"228.284","perfect_saved_ms":20.9256,"perfect_gemm_pp":230.01},{"run":"muPBalanced","index":"3","case":"pp512","n":512,"field":"attn_output","m":6656,"k":4096,"calls":51,"ms":79.24006,"tops":17.96795,"peak_tops":21.907138,"peak_pct":82.019,"wall_pct":3.527,"pp":"228.284","perfect_saved_ms":14.2484,"perfect_gemm_pp":229.33},{"run":"muPBalanced","index":"3","case":"pp512","n":512,"field":"attn_k","m":256,"k":6656,"calls":104,"ms":13.18778,"tops":13.75989,"peak_tops":21.907138,"peak_pct":62.81,"wall_pct":0.587,"pp":"228.284","perfect_saved_ms":4.9045,"perfect_gemm_pp":228.37}],"summary":{"run":"muPBalanced","index":"3","case":"pp512","n":512,"field":"all","m":0,"k":0,"calls":411,"ms":1323.67475,"tops":19.11612,"peak_tops":21.907138,"peak_pct":87.26,"wall_pct":58.912,"pp":"228.284","perfect_saved_ms":168.6388,"perfect_gemm_pp":246.36}},{"n":2048,"variant":"mRelease","run":"muPBest","idx":"4","wall":7124.1687,"ttft":7.121821,"actual":287.717,"cost":{"gemm":5277.27312,"fa":464.63229,"weights":384.48627,"misc":638.3225900000007,"glu":359.45443},"detail":[{"run":"muPBest","index":"4","case":"pp2048","n":2048,"field":"ffn_up","m":19968,"k":6656,"calls":102,"ms":2941.38221,"tops":18.87802,"peak_tops":21.907138,"peak_pct":86.173,"wall_pct":41.288,"pp":"287.717","perfect_saved_ms":406.7068,"perfect_gemm_pp":304.88},{"run":"muPBest","index":"4","case":"pp2048","n":2048,"field":"ffn_down","m":6656,"k":19968,"calls":51,"ms":1372.87715,"tops":20.22303,"peak_tops":21.907138,"peak_pct":92.313,"wall_pct":19.271,"pp":"287.717","perfect_saved_ms":105.5394,"perfect_gemm_pp":291.8},{"run":"muPBest","index":"4","case":"pp2048","n":2048,"field":"attn_q","m":4096,"k":6656,"calls":103,"ms":606.17638,"tops":18.97455,"peak_tops":21.907138,"peak_pct":86.614,"wall_pct":8.509,"pp":"287.717","perfect_saved_ms":81.1456,"perfect_gemm_pp":290.79},{"run":"muPBest","index":"4","case":"pp2048","n":2048,"field":"attn_output","m":6656,"k":4096,"calls":51,"ms":318.42253,"tops":17.88544,"peak_tops":21.907138,"peak_pct":81.642,"wall_pct":4.47,"pp":"287.717","perfect_saved_ms":58.4558,"perfect_gemm_pp":289.86},{"run":"muPBest","index":"4","case":"pp2048","n":2048,"field":"attn_k","m":256,"k":6656,"calls":104,"ms":38.41485,"tops":18.89502,"peak_tops":21.907138,"peak_pct":86.251,"wall_pct":0.539,"pp":"287.717","perfect_saved_ms":5.2818,"perfect_gemm_pp":287.69}],"summary":{"run":"muPBest","index":"4","case":"pp2048","n":2048,"field":"all","m":0,"k":0,"calls":411,"ms":5277.27312,"tops":19.17925,"peak_tops":21.907138,"peak_pct":87.548,"wall_pct":74.077,"pp":"287.717","perfect_saved_ms":657.1294,"perfect_gemm_pp":316.69}},{"n":512,"variant":"mRelease","run":"muPBest","idx":"5","wall":2033.68109,"ttft":2.020177,"actual":253.759,"cost":{"gemm":1331.50806,"weights":391.91184,"misc":171.5178600000002,"glu":92.03079,"fa":46.71254},"detail":[{"run":"muPBest","index":"5","case":"pp512","n":512,"field":"ffn_up","m":19968,"k":6656,"calls":102,"ms":741.71648,"tops":18.71587,"peak_tops":21.907138,"peak_pct":85.433,"wall_pct":36.474,"pp":"253.759","perfect_saved_ms":108.0476,"perfect_gemm_pp":265.91},{"run":"muPBest","index":"5","case":"pp512","n":512,"field":"ffn_down","m":6656,"k":19968,"calls":51,"ms":344.02992,"tops":20.17538,"peak_tops":21.907138,"peak_pct":92.095,"wall_pct":16.918,"pp":"253.759","perfect_saved_ms":27.1955,"perfect_gemm_pp":255.19},{"run":"muPBest","index":"5","case":"pp512","n":512,"field":"attn_q","m":4096,"k":6656,"calls":103,"ms":152.47962,"tops":18.85813,"peak_tops":21.907138,"peak_pct":86.082,"wall_pct":7.498,"pp":"253.759","perfect_saved_ms":21.2219,"perfect_gemm_pp":254.43},{"run":"muPBest","index":"5","case":"pp512","n":512,"field":"attn_output","m":6656,"k":4096,"calls":51,"ms":80.16458,"tops":17.76073,"peak_tops":21.907138,"peak_pct":81.073,"wall_pct":3.942,"pp":"253.759","perfect_saved_ms":15.1729,"perfect_gemm_pp":253.67},{"run":"muPBest","index":"5","case":"pp512","n":512,"field":"attn_k","m":256,"k":6656,"calls":104,"ms":13.11747,"tops":13.83364,"peak_tops":21.907138,"peak_pct":63.147,"wall_pct":0.645,"pp":"253.759","perfect_saved_ms":4.8342,"perfect_gemm_pp":252.38}],"summary":{"run":"muPBest","index":"5","case":"pp512","n":512,"field":"all","m":0,"k":0,"calls":411,"ms":1331.50806,"tops":19.00366,"peak_tops":21.907138,"peak_pct":86.746,"wall_pct":65.477,"pp":"253.759","perfect_saved_ms":176.4721,"perfect_gemm_pp":275.7}}];
+const $=id=>document.getElementById(id);
+const dec=(v,n=1)=>Number(v).toFixed(n);
+const labels={attn_q:"Query + gate",attn_k:"Key + value",attn_output:"Attn. output",ffn_up:"FFN up + gate",ffn_down:"FFN down"};
+const names={gemm:"INT8 matrix multiplies",weights:"Weight conversion",fa:"Flash attention",glu:"SwiGLU and down input",correction:"Outlier packing and output",misc:"Other kernels and gaps"};
+const colors={gemm:"#007568",weights:"#bf672a",fa:"#365b9d",glu:"#9762a0",correction:"#8e563b",misc:"#889a9e"};
+function fig(id,v,unit){$(id).innerHTML=v+' <span class="unit">'+unit+'</span>'}
+function active(){return runs[Number($("run").value)]}
+function predict(){
+ const r=active(),g=+$("gap").value/100,w=+$("pack").value/100;
+ $("gapLabel").textContent=dec(100*g,0)+"%";$("packLabel").textContent=dec(100*w,0)+"%";
+ const save=r.detail.reduce((s,item)=>s+item.ms*(1-item.tops/(item.tops+(item.peak_tops-item.tops)*g)),0)+r.cost.weights*w;
+ const rate=r.actual*r.wall/(r.wall-save);
+ fig("seconds",dec(save/1000,3),"s");fig("rate",dec(rate),"tok/s");
+ $("estimate").textContent=dec((rate/r.actual-1)*100)+"% faster under the selected assumptions. A 300 tok/s target gives this prompt "+dec(r.n/300,3)+" seconds of server processing time.";
+ return {save,rate}
+}
+function render(){
+ const r=active(),m=r.summary;
+ fig("tops",dec(m.tops,2),"TOPS");fig("pct",dec(m.peak_pct),"%");fig("gemm",dec(m.ms/1e3,3),"s");fig("pp",dec(r.actual),"tok/s");
+ $("peak").textContent=dec(m.peak_tops,2);
+ $("detail").innerHTML='<div class="caption">Projections</div><div class="caption">Peak</div><div class="caption">Time</div><div class="caption">Could save</div>'+r.detail.map(x=>'<div>'+labels[x.field]+'</div><div>'+dec(x.peak_pct)+'%<div class="track"><i style="width:'+x.peak_pct+'%"></i></div></div><div>'+dec(x.ms,0)+' ms</div><div>'+dec(x.perfect_saved_ms,0)+' ms</div>').join("");
+ const first=r.detail.slice().sort((a,b)=>b.perfect_saved_ms-a.perfect_saved_ms)[0];
+ $("main").textContent=labels[first.field]+" accounts for "+dec(first.perfect_saved_ms/m.perfect_saved_ms*100,0)+"% of the potential time savings from faster INT8 multiplies.";
+ $("wall").textContent=dec(r.wall/1000,3)+" s to the first output in the profile. INT8 multiplies account for "+dec(m.wall_pct)+"% of that interval.";
+ const cats=Object.keys(names).filter(k=>r.cost[k]>0).sort((a,b)=>r.cost[b]-r.cost[a]);
+ $("bands").innerHTML=cats.map(k=>'<div style="width:'+100*r.cost[k]/r.wall+'%;background:'+colors[k]+'"></div>').join("");
+ $("cost").innerHTML=cats.map(k=>'<div class="cost"><i style="background:'+colors[k]+'"></i><span>'+names[k]+'</span><b>'+dec(r.cost[k],0)+' ms</b></div>').join("");
+ $("source").textContent="Run "+r.run+", request "+r.idx+", backend "+r.variant+". The unprofiled server returned its first output in "+dec(r.ttft,3)+" s. The model was resident and the prompt cache was disabled. The 32,768-token context was allocated for one sequence."+(r.cost.correction?" The correction category includes ordinary packing and output work, so it exceeds the incremental cost. The fused column conversion appears with the weight conversion.":"");
+ return predict()
+}
+const preset={muPOrigin:"Fast",muPBalanced:"Balanced",muPBest:"Earlier fast trace",muPShared:"Shared correction trial",muPNorm:"Normalization trial"};
+$("run").innerHTML=runs.map((r,i)=>'<option value="'+i+'">'+r.n.toLocaleString("en-US")+' tokens · '+(preset[r.run]||r.run)+'</option>').join("");
+$("run").value="0";
+$("run").addEventListener("change",render);
+for(const k of ["gap","pack"])$(k).addEventListener("input",predict);
+$("reset").addEventListener("click",()=>{$("gap").value="0";$("pack").value="0";predict()});
+render();
+</script></body></html>
