@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en"><head><meta name="robots" content="noindex,nofollow,noarchive"><meta name="referrer" content="no-referrer">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Muse · Global KV and DLA accuracy</title>
+<style>
+:root{--ink:#132e32;--muted:#526468;--line:#d9e2df;--accent:#026854;--paper:#f4f6f4}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);font:15px/1.55 system-ui,sans-serif;color:var(--ink);font-variant-numeric:tabular-nums}main{width:min(1120px,94%);margin:30px auto 64px}
+a{color:var(--accent);font-weight:650}header,.row{display:flex;align-items:center;gap:14px;flex-wrap:wrap;justify-content:space-between}
+h1{font-size:clamp(28px,4vw,47px);line-height:1.14;letter-spacing:-.04em;margin:36px 0 12px}p{color:var(--muted);max-width:84ch}
+.panel{background:white;border:1px solid var(--line);padding:clamp(13px,2.2vw,25px);border-radius:15px;margin:18px 0}
+h2{font-size:19px;letter-spacing:-.02em;line-height:1.3;margin:0}button,select{font:inherit;font-size:14px;color:inherit;background:white;border:1px solid var(--line);padding:10px 12px;border-radius:8px;cursor:pointer}button[aria-pressed=true]{background:var(--accent);color:white}label{font-weight:600}select{margin-left:6px}
+#plot{width:100%;display:block;margin:14px 0 0;overflow:visible}#legend{display:flex;flex-wrap:wrap;gap:8px 20px;font-size:14px}#legend span{display:flex;gap:7px;align-items:center}#legend i{width:14px;height:4px;background:var(--color)}
+.tiles{display:flex;flex-wrap:wrap;gap:10px}.tile{flex:1;min-width:152px;border-left:4px solid var(--color);padding:5px 12px}.tile strong{display:block;font-size:26px;line-height:1.3}.tile small{display:block;color:var(--muted)}
+.scroll{overflow-x:auto}table{border-collapse:collapse;font-size:14px;width:100%;white-space:nowrap}th,td{padding:10px 13px;text-align:right;border-bottom:1px solid var(--line)}th:first-child,td:first-child{text-align:left}th{text-transform:uppercase;letter-spacing:.045em;color:var(--muted);font-size:11px}.bad{color:#9e3515;font-weight:660}.ok{color:#06634e;font-weight:660}small{color:var(--muted)}#note{margin:8px 0}#history{width:100%;accent-color:var(--accent);margin:20px 0 6px}
+@media(max-width:540px){body{font-size:14px}.row{gap:10px}header{font-size:13px}.tile{min-width:124px}.tile strong{font-size:21px}button,select{font-size:13px;padding:10px 9px}button{margin-bottom:3px}.panel{margin:12px 0}main{margin-top:18px}}
+
+.choices{display:flex;gap:14px 22px;flex-wrap:wrap;align-items:end;margin-bottom:22px}
+.choices>label{flex:1 1 220px;min-width:0}select{display:block;width:100%;margin:5px 0 0}
+button:focus-visible,select:focus-visible{outline:3px solid #ebaa4a;outline-offset:3px}
+.pair{font-size:clamp(18px,2.8vw,25px);font-weight:680;letter-spacing:-.02em;margin-bottom:16px}
+.tile{flex-basis:175px}.tile small{font-size:13px}
+#comparison{display:grid;grid-template-columns:auto 1fr auto;gap:16px 12px;align-items:center;margin:18px 0 6px}
+.track{height:18px;position:relative;background:linear-gradient(90deg,#faefea 50%,#eef7f2 50%);border-radius:4px}
+.track:before{content:"";width:1px;background:#536561;height:100%;position:absolute;left:50%}
+.track b{position:absolute;top:7px;height:4px;border-radius:2px;background:var(--ink)}
+.track i{position:absolute;top:2px;height:14px;width:14px;border-radius:50%;border:1px solid white;transform:translateX(-50%);background:var(--color)}
+#comparison>span:nth-child(3n){text-align:right}#comparison small{display:block}
+#inset{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:5px;margin:18px 0}
+#inset button{display:flex;gap:7px;align-items:center;flex-direction:column;border:1px solid transparent;padding:6px 0;min-width:0}
+#inset button[aria-pressed=true]{background:#eef3f1;color:var(--ink);border-color:var(--accent);font-weight:700}
+#inset b{position:relative;width:78%;height:132px;border-radius:3px;background:linear-gradient(0deg,#faefea 49.6%,#bdcac7 49.6%,#bdcac7 50.4%,#eef7f2 50.4%)}
+#inset i{display:block;position:absolute;width:64%;left:18%;border-radius:2px}
+#inset span{font-size:13px}#blockInfo{min-height:56px;margin-top:8px}
+th:nth-child(2),td:nth-child(2){text-align:right}
+.right{text-align:right}.muted{color:var(--muted);font-weight:400;font-size:13px}
+#history{margin:0}
+@media(max-width:570px){#comparison{grid-template-columns:65px minmax(62px,1fr) auto;font-size:13px;column-gap:8px}#comparison small{font-size:10.5px}#inset{gap:1px}#inset span{font-size:11px}.tile{flex-basis:132px}}
+</style></head>
+<body><main>
+<header><a href="index.html#charts">← All charts</a><a href="muse_kv_quality.csv" download>Download comparisons</a></header>
+<h1>Does a smaller KV cache change predictions?</h1>
+<p>Muse Glimmer 1.5 · 30B · AGX Xavier. Each pair reads the same text and predicts the same next tokens. Change one setting at a time to separate the effects of the global cache, the DLA weight bank and the activation precision.</p>
+<section class="panel">
+<div class="choices">
+<label>History<select id="history"></select></label>
+<label>Comparison<select id="pair"></select></label>
+<label>Sample<select id="domain"><option value="combined">Code and prose</option><option value="code">Source code</option><option value="english">English prose</option></select></label>
+</div>
+<div aria-live="polite"><div id="name" class="pair"></div><div class="tiles" id="summary"></div></div>
+<p id="what"></p>
+</section>
+<section class="panel">
+<h2>Perplexity improvement</h2>
+<p>Lower perplexity means the model assigned more probability to the actual next tokens. Improvements appear on the right. The center line marks zero.</p>
+<div id="comparison"></div>
+<p id="uncertainty"></p>
+</section>
+<section class="panel" id="depth" hidden>
+<h2>How the effect varies with history</h2>
+<p>Each bar covers a separate 2,048-token block in the same uninterrupted text. A bar above the line means lower perplexity. Select a block to inspect its scores. Labels show the ending position in thousands of tokens (1K = 1,024).</p>
+<div id="inset"></div><div id="blockInfo" aria-live="polite"></div>
+</section>
+<section class="panel">
+<h2>Which predictions changed?</h2>
+<p>The model can keep its most likely token while changing how much probability it gives the right answer. Both measures matter.</p>
+<div class="scroll" tabindex="0" role="region" aria-label="Paired prediction scores"><table>
+<thead><tr><th>Sample</th><th>Observations</th><th>Perplexity</th><th>Correct tokens</th><th>Accuracy gain</th><th>Top choice held</th><th>Confident changes</th></tr></thead>
+<tbody id="table"></tbody></table></div>
+<p>Confidence uses the baseline probability of its top choice. The last column counts changes among predictions with at least 90% probability.</p>
+</section>
+<section class="panel">
+<h2>What the comparison holds fixed</h2>
+<p>All runs use the same Q4_K weights. Balanced uses INT8 activation math with corrections. The FP16 activation reference keeps the same quantized weights. Q4_1 compresses only the global keys and values in groups of 32. The sliding cache stays FP16.</p>
+<p>When enabled, both DLAs process the indicated number of feed-forward expansion layers, seven contraction layers and 51 attention gates. We score one continuation at a time without drafting. This checks the target model under a known history. Free-running answers and the acceptance rate of a speculative tree can differ.</p>
+<p><a href="muse_isl.html">Compare throughput and available memory</a> · <a href="gqa_cache.html">Inspect global attention cost</a></p>
+</section>
+<script type="application/json" id="measurements">[{"history":"standalone","domain":"combined","baseline":"reference","candidate":"gpu_f16","block":0,"start":0,"end":2048,"samples":2304,"ppl_before":4.941425473962291,"ppl_after":4.970050777238155,"ppl_improvement_pct":-0.5792924213204875,"ppl_ci_low":-0.9966233712987738,"ppl_ci_high":-0.16430209499441092,"correct_before":1510,"correct_after":1502,"accuracy_gain_pp":-0.3472222222222222,"accuracy_ci_low":-0.78125,"accuracy_ci_high":0.043402777777777776,"same":2253,"strong":1014,"strong_changed":0},{"history":"standalone","domain":"code","baseline":"reference","candidate":"gpu_f16","block":0,"start":0,"end":2048,"samples":1152,"ppl_before":2.4895948502703815,"ppl_after":2.5113334200465283,"ppl_improvement_pct":-0.8731770060411925,"ppl_ci_low":-1.6016787319585712,"ppl_ci_high":-0.18547926359871253,"correct_before":927,"correct_after":916,"accuracy_gain_pp":-0.9548611111111112,"accuracy_ci_low":-1.5625,"accuracy_ci_high":-0.3472222222222222,"same":1130,"strong":734,"strong_changed":0},{"history":"standalone","domain":"english","baseline":"reference","candidate":"gpu_f16","block":0,"start":0,"end":2048,"samples":1152,"ppl_before":9.807895333681135,"ppl_after":9.835971811288978,"ppl_improvement_pct":-0.286264041903328,"ppl_ci_low":-0.7606050150625424,"ppl_ci_high":0.13206023892850663,"correct_before":583,"correct_after":586,"accuracy_gain_pp":0.2604166666666667,"accuracy_ci_low":-0.26041666666666663,"accuracy_ci_high":0.78125,"same":1123,"strong":280,"strong_changed":0},{"history":"standalone","domain":"combined","baseline":"reference","candidate":"gpu_hybrid","block":0,"start":0,"end":2048,"samples":2304,"ppl_before":4.941425473962291,"ppl_after":4.9931208169447805,"ppl_improvement_pct":-1.0461625548110698,"ppl_ci_low":-1.588712260765911,"ppl_ci_high":-0.5528785994331002,"correct_before":1510,"correct_after":1505,"accuracy_gain_pp":-0.2170138888888889,"accuracy_ci_low":-0.7378472222222221,"accuracy_ci_high":0.3038194444444445,"same":2240,"strong":1014,"strong_changed":0},{"history":"standalone","domain":"code","baseline":"reference","candidate":"gpu_hybrid","block":0,"start":0,"end":2048,"samples":1152,"ppl_before":2.4895948502703815,"ppl_after":2.5179957802011153,"ppl_improvement_pct":-1.1407852136121388,"ppl_ci_low":-2.035484926032801,"ppl_ci_high":-0.37526189211990624,"correct_before":927,"correct_after":924,"accuracy_gain_pp":-0.2604166666666667,"accuracy_ci_low":-0.954861111111111,"accuracy_ci_high":0.43402777777777773,"same":1128,"strong":734,"strong_changed":0},{"history":"standalone","domain":"english","baseline":"reference","candidate":"gpu_hybrid","block":0,"start":0,"end":2048,"samples":1152,"ppl_before":9.807895333681135,"ppl_after":9.90123005314013,"ppl_improvement_pct":-0.9516284206100512,"ppl_ci_low":-1.514836368786827,"ppl_ci_high":-0.3305445474618887,"correct_before":583,"correct_after":581,"accuracy_gain_pp":-0.1736111111111111,"accuracy_ci_low":-0.954861111111111,"accuracy_ci_high":0.6944444444444444,"same":1112,"strong":280,"strong_changed":0},{"history":"standalone","domain":"combined","baseline":"reference","candidate":"joint39_f16","block":0,"start":0,"end":2048,"samples":2304,"ppl_before":4.941425473962291,"ppl_after":4.953776288012454,"ppl_improvement_pct":-0.24994435543432836,"ppl_ci_low":-0.7049738341901443,"ppl_ci_high":0.21182485129479328,"correct_before":1510,"correct_after":1503,"accuracy_gain_pp":-0.3038194444444444,"accuracy_ci_low":-0.6510416666666667,"accuracy_ci_high":0.0,"same":2255,"strong":1014,"strong_changed":0},{"history":"standalone","domain":"code","baseline":"reference","candidate":"joint39_f16","block":0,"start":0,"end":2048,"samples":1152,"ppl_before":2.4895948502703815,"ppl_after":2.499842984473139,"ppl_improvement_pct":-0.4116386327536192,"ppl_ci_low":-0.9158968247819607,"ppl_ci_high":0.09393225409029005,"correct_before":927,"correct_after":920,"accuracy_gain_pp":-0.6076388888888888,"accuracy_ci_low":-1.128472222222222,"accuracy_ci_high":-0.08680555555555555,"same":1134,"strong":734,"strong_changed":0},{"history":"standalone","domain":"english","baseline":"reference","candidate":"joint39_f16","block":0,"start":0,"end":2048,"samples":1152,"ppl_before":9.807895333681135,"ppl_after":9.816576346632598,"ppl_improvement_pct":-0.08851045668942792,"ppl_ci_low":-0.8540528216169087,"ppl_ci_high":0.6631412178699104,"correct_before":583,"correct_after":583,"accuracy_gain_pp":0.0,"accuracy_ci_low":-0.3472222222222222,"accuracy_ci_high":0.3472222222222222,"same":1121,"strong":280,"strong_changed":0},{"history":"standalone","domain":"combined","baseline":"reference","candidate":"joint39_hybrid","block":0,"start":0,"end":2048,"samples":2304,"ppl_before":4.941425473962291,"ppl_after":4.983178065297188,"ppl_improvement_pct":-0.8449503398341607,"ppl_ci_low":-1.5190345089058603,"ppl_ci_high":-0.14744114924619844,"correct_before":1510,"correct_after":1501,"accuracy_gain_pp":-0.390625,"accuracy_ci_low":-0.954861111111111,"accuracy_ci_high":0.13020833333333331,"same":2236,"strong":1014,"strong_changed":0},{"history":"standalone","domain":"code","baseline":"reference","candidate":"joint39_hybrid","block":0,"start":0,"end":2048,"samples":1152,"ppl_before":2.4895948502703815,"ppl_after":2.52791690435367,"ppl_improvement_pct":-1.539288775405634,"ppl_ci_low":-2.521322355461661,"ppl_ci_high":-0.6101321723054778,"correct_before":927,"correct_after":922,"accuracy_gain_pp":-0.4340277777777778,"accuracy_ci_low":-1.0416666666666665,"accuracy_ci_high":0.08680555555555555,"same":1127,"strong":734,"strong_changed":0},{"history":"standalone","domain":"english","baseline":"reference","candidate":"joint39_hybrid","block":0,"start":0,"end":2048,"samples":1152,"ppl_before":9.807895333681135,"ppl_after":9.823132867893062,"ppl_improvement_pct":-0.15535987786901018,"ppl_ci_low":-1.068597418938239,"ppl_ci_high":0.9167165357002467,"correct_before":583,"correct_after":579,"accuracy_gain_pp":-0.3472222222222222,"accuracy_ci_low":-1.3888888888888888,"accuracy_ci_high":0.6076388888888888,"same":1109,"strong":280,"strong_changed":0},{"history":"standalone","domain":"combined","baseline":"gpu_f16","candidate":"gpu_hybrid","block":0,"start":0,"end":2048,"samples":2304,"ppl_before":4.970050777238155,"ppl_after":4.9931208169447805,"ppl_improvement_pct":-0.4641811671679763,"ppl_ci_low":-1.01453807251415,"ppl_ci_high":0.044110308575591735,"correct_before":1502,"correct_after":1505,"accuracy_gain_pp":0.13020833333333334,"accuracy_ci_low":-0.43402777777777773,"accuracy_ci_high":0.78125,"same":2231,"strong":1021,"strong_changed":0},{"history":"standalone","domain":"code","baseline":"gpu_f16","candidate":"gpu_hybrid","block":0,"start":0,"end":2048,"samples":1152,"ppl_before":2.5113334200465283,"ppl_after":2.5179957802011153,"ppl_improvement_pct":-0.2652917410888245,"ppl_ci_low":-1.0620145848576161,"ppl_ci_high":0.42744993949219756,"correct_before":916,"correct_after":924,"accuracy_gain_pp":0.6944444444444444,"accuracy_ci_low":0.08680555555555555,"accuracy_ci_high":1.3020833333333335,"same":1126,"strong":739,"strong_changed":0},{"history":"standalone","domain":"english","baseline":"gpu_f16","candidate":"gpu_hybrid","block":0,"start":0,"end":2048,"samples":1152,"ppl_before":9.835971811288978,"ppl_after":9.90123005314013,"ppl_improvement_pct":-0.6634651166471883,"ppl_ci_low":-1.3969069416435962,"ppl_ci_high":0.07338921393809518,"correct_before":586,"correct_after":581,"accuracy_gain_pp":-0.4340277777777778,"accuracy_ci_low":-1.3888888888888888,"accuracy_ci_high":0.6944444444444444,"same":1105,"strong":282,"strong_changed":0},{"history":"standalone","domain":"combined","baseline":"gpu_f16","candidate":"joint39_f16","block":0,"start":0,"end":2048,"samples":2304,"ppl_before":4.970050777238155,"ppl_after":4.953776288012454,"ppl_improvement_pct":0.32745116609743663,"ppl_ci_low":-0.25179811335990626,"ppl_ci_high":0.9107127412007032,"correct_before":1502,"correct_after":1503,"accuracy_gain_pp":0.043402777777777776,"accuracy_ci_low":-0.43402777777777773,"accuracy_ci_high":0.5208333333333333,"same":2239,"strong":1021,"strong_changed":0},{"history":"standalone","domain":"code","baseline":"gpu_f16","candidate":"joint39_f16","block":0,"start":0,"end":2048,"samples":1152,"ppl_before":2.5113334200465283,"ppl_after":2.499842984473139,"ppl_improvement_pct":0.4575432111748934,"ppl_ci_low":-0.28540530657252705,"ppl_ci_high":1.202822818011005,"correct_before":916,"correct_after":920,"accuracy_gain_pp":0.3472222222222222,"accuracy_ci_low":-0.26041666666666663,"accuracy_ci_high":0.954861111111111,"same":1127,"strong":739,"strong_changed":0},{"history":"standalone","domain":"english","baseline":"gpu_f16","candidate":"joint39_f16","block":0,"start":0,"end":2048,"samples":1152,"ppl_before":9.835971811288978,"ppl_after":9.816576346632598,"ppl_improvement_pct":0.19718910371540055,"ppl_ci_low":-0.6849224578663433,"ppl_ci_high":1.0811274496448948,"correct_before":586,"correct_after":583,"accuracy_gain_pp":-0.2604166666666667,"accuracy_ci_low":-0.954861111111111,"accuracy_ci_high":0.43402777777777773,"same":1112,"strong":282,"strong_changed":0},{"history":"standalone","domain":"combined","baseline":"gpu_f16","candidate":"joint39_hybrid","block":0,"start":0,"end":2048,"samples":2304,"ppl_before":4.970050777238155,"ppl_after":4.983178065297188,"ppl_improvement_pct":-0.26412784591967053,"ppl_ci_low":-0.9840476710251527,"ppl_ci_high":0.44618644379599665,"correct_before":1502,"correct_after":1501,"accuracy_gain_pp":-0.043402777777777776,"accuracy_ci_low":-0.6076388888888888,"accuracy_ci_high":0.564236111111111,"same":2231,"strong":1021,"strong_changed":0},{"history":"standalone","domain":"code","baseline":"gpu_f16","candidate":"joint39_hybrid","block":0,"start":0,"end":2048,"samples":1152,"ppl_before":2.5113334200465283,"ppl_after":2.52791690435367,"ppl_improvement_pct":-0.6603457818370684,"ppl_ci_low":-1.5727943256414099,"ppl_ci_high":0.2224623370973087,"correct_before":916,"correct_after":922,"accuracy_gain_pp":0.5208333333333334,"accuracy_ci_low":-0.1736111111111111,"accuracy_ci_high":1.3020833333333335,"same":1125,"strong":739,"strong_changed":0},{"history":"standalone","domain":"english","baseline":"gpu_f16","candidate":"joint39_hybrid","block":0,"start":0,"end":2048,"samples":1152,"ppl_before":9.835971811288978,"ppl_after":9.823132867893062,"ppl_improvement_pct":0.13053050214296702,"ppl_ci_low":-0.9436300067794847,"ppl_ci_high":1.2885388975801568,"correct_before":586,"correct_after":579,"accuracy_gain_pp":-0.6076388888888888,"accuracy_ci_low":-1.4756944444444442,"accuracy_ci_high":0.3472222222222222,"same":1106,"strong":282,"strong_changed":0},{"history":"standalone","domain":"combined","baseline":"gpu_hybrid","candidate":"joint39_f16","block":0,"start":0,"end":2048,"samples":2304,"ppl_before":4.9931208169447805,"ppl_after":4.953776288012454,"ppl_improvement_pct":0.7879747030916096,"ppl_ci_low":0.24230154195521922,"ppl_ci_high":1.3110459436410262,"correct_before":1505,"correct_after":1503,"accuracy_gain_pp":-0.08680555555555555,"accuracy_ci_low":-0.6510416666666667,"accuracy_ci_high":0.43402777777777773,"same":2241,"strong":1014,"strong_changed":0},{"history":"standalone","domain":"code","baseline":"gpu_hybrid","candidate":"joint39_f16","block":0,"start":0,"end":2048,"samples":1152,"ppl_before":2.5179957802011153,"ppl_after":2.499842984473139,"ppl_improvement_pct":0.7209224046644813,"ppl_ci_low":-0.1093633150930802,"ppl_ci_high":1.5265743376282044,"correct_before":924,"correct_after":920,"accuracy_gain_pp":-0.3472222222222222,"accuracy_ci_low":-1.2152777777777777,"accuracy_ci_high":0.3472222222222222,"same":1127,"strong":738,"strong_changed":0},{"history":"standalone","domain":"english","baseline":"gpu_hybrid","candidate":"joint39_f16","block":0,"start":0,"end":2048,"samples":1152,"ppl_before":9.90123005314013,"ppl_after":9.816576346632598,"ppl_improvement_pct":0.854981714930314,"ppl_ci_low":0.15130695966123686,"ppl_ci_high":1.5241881646754094,"correct_before":581,"correct_after":583,"accuracy_gain_pp":0.1736111111111111,"accuracy_ci_low":-0.607638888888889,"accuracy_ci_high":0.8680555555555555,"same":1114,"strong":276,"strong_changed":0},{"history":"standalone","domain":"combined","baseline":"gpu_hybrid","candidate":"joint39_hybrid","block":0,"start":0,"end":2048,"samples":2304,"ppl_before":4.9931208169447805,"ppl_after":4.983178065297188,"ppl_improvement_pct":0.1991290019230263,"ppl_ci_low":-0.5032739295727269,"ppl_ci_high":0.9035470262823802,"correct_before":1505,"correct_after":1501,"accuracy_gain_pp":-0.1736111111111111,"accuracy_ci_low":-0.78125,"accuracy_ci_high":0.4774305555555555,"same":2231,"strong":1014,"strong_changed":0},{"history":"standalone","domain":"code","baseline":"gpu_hybrid","candidate":"joint39_hybrid","block":0,"start":0,"end":2048,"samples":1152,"ppl_before":2.5179957802011153,"ppl_after":2.52791690435367,"ppl_improvement_pct":-0.3940087680274873,"ppl_ci_low":-1.4332257528767112,"ppl_ci_high":0.5707313255794977,"correct_before":924,"correct_after":922,"accuracy_gain_pp":-0.1736111111111111,"accuracy_ci_low":-0.78125,"accuracy_ci_high":0.607638888888889,"same":1127,"strong":738,"strong_changed":0},{"history":"standalone","domain":"english","baseline":"gpu_hybrid","candidate":"joint39_hybrid","block":0,"start":0,"end":2048,"samples":1152,"ppl_before":9.90123005314013,"ppl_after":9.823132867893062,"ppl_improvement_pct":0.7887624550476979,"ppl_ci_low":-0.18665521291027068,"ppl_ci_high":1.8293025993158973,"correct_before":581,"correct_after":579,"accuracy_gain_pp":-0.1736111111111111,"accuracy_ci_low":-1.215277777777778,"accuracy_ci_high":0.954861111111111,"same":1104,"strong":276,"strong_changed":0},{"history":"standalone","domain":"combined","baseline":"joint39_f16","candidate":"joint39_hybrid","block":0,"start":0,"end":2048,"samples":2304,"ppl_before":4.953776288012454,"ppl_after":4.983178065297188,"ppl_improvement_pct":-0.593522508391886,"ppl_ci_low":-1.3130898909887103,"ppl_ci_high":0.08487485504155656,"correct_before":1503,"correct_after":1501,"accuracy_gain_pp":-0.08680555555555555,"accuracy_ci_low":-0.7378472222222221,"accuracy_ci_high":0.5208333333333333,"same":2237,"strong":1022,"strong_changed":0},{"history":"standalone","domain":"code","baseline":"joint39_f16","candidate":"joint39_hybrid","block":0,"start":0,"end":2048,"samples":1152,"ppl_before":2.499842984473139,"ppl_after":2.52791690435367,"ppl_improvement_pct":-1.1230273283122871,"ppl_ci_low":-2.1141514262925174,"ppl_ci_high":-0.22521090951103623,"correct_before":920,"correct_after":922,"accuracy_gain_pp":0.1736111111111111,"accuracy_ci_low":-0.6076388888888888,"accuracy_ci_high":0.954861111111111,"same":1126,"strong":743,"strong_changed":0},{"history":"standalone","domain":"english","baseline":"joint39_f16","candidate":"joint39_hybrid","block":0,"start":0,"end":2048,"samples":1152,"ppl_before":9.816576346632598,"ppl_after":9.823132867893062,"ppl_improvement_pct":-0.06679030477578785,"ppl_ci_low":-1.1319269376319443,"ppl_ci_high":0.9059484834870444,"correct_before":583,"correct_after":579,"accuracy_gain_pp":-0.3472222222222222,"accuracy_ci_low":-1.3888888888888888,"accuracy_ci_high":0.5208333333333333,"same":1111,"strong":279,"strong_changed":0}]</script>
+<script>
+const $=key=>document.getElementById(key);
+const data=JSON.parse($('measurements').textContent);
+const domains={combined:'Combined',code:'Code',english:'Prose'};
+const labels={standalone:'Separate 2K prompts',continuous:'Continuous 24K texts'};
+const positive='#026854',negative='#b14923',color=x=>x>=0?positive:negative;
+const num=(x,n=2)=>x.toFixed(n),signed=(x,unit='%')=>(x>0?'+':'')+num(x)+unit;
+const interval=(l,h)=>l===null?'':signed(l)+' to '+signed(h);
+const pct=x=>signed(x);
+const name=s=>s==='reference'?'GPU · FP16 activations':(s.startsWith('gpu')?'GPU':'DLA '+s.match(/[0-9]+/)[0])+' · '+(s.endsWith('f16')?'FP16 KV':'INT4 KV');
+const key=r=>r.baseline+'|'+r.candidate;
+const options=(el,entries,value)=>{
+ el.replaceChildren();
+ for(const [k,v] of entries)el.add(new Option(v,k));
+ if(entries.some(e=>e[0]===value))el.value=value;
+};
+options($('history'),Array.from(new Set(data.map(d=>d.history)),h=>[h,labels[h]]),'standalone');
+function choose(){
+ const candidates=data.filter(r=>r.history===$('history').value&&!r.block&&r.domain==='combined');
+ const names=candidates.map(r=>[key(r),name(r.baseline)+' → '+name(r.candidate)]);
+ options($('pair'),names,$('pair').value||'gpu_f16|gpu_hybrid');
+ draw();
+}
+function draw(){
+ const h=$('history').value, standalone=h==='standalone', dom=$('domain').value;
+ const matches=data.filter(r=>r.history===h&&key(r)===$('pair').value),all=matches.filter(r=>!r.block);
+ const r=all.find(x=>x.domain===dom),desc=name(r.baseline)+' → '+name(r.candidate);
+ $('name').textContent=desc;
+ const tile=(title,value,note,c)=>'<div class="tile" style="--color:'+c+'">'+title+'<strong>'+value+'</strong><small>'+note+'</small></div>';
+ $('summary').innerHTML=tile('Perplexity improvement',pct(r.ppl_improvement_pct),num(r.ppl_before,4)+' → '+num(r.ppl_after,4),color(r.ppl_improvement_pct))
+ +tile('Accuracy gain',signed(r.accuracy_gain_pp,' pp'),r.correct_before+' → '+r.correct_after+' correct',color(r.accuracy_gain_pp))
+ +tile('Top choice held',num(100*r.same/r.samples)+'%',r.same+' of '+r.samples+' positions','#305b8a')
+ +tile('Confident changes',r.strong_changed+' of '+r.strong,'Baseline probability ≥ 90%','#627275');
+ $('what').textContent=(standalone?(dom==='combined'?'24 prompts':'12 prompts')+' with fresh history each time.':(dom==='combined'?'Two continuous texts.':'One continuous text.'))+' We score 96 positions per 2,048 tokens. Each position uses the original prefix even when predictions disagree.';
+ const lim=Math.max(.1,...all.flatMap(x=>[Math.abs(x.ppl_improvement_pct),Math.abs(x.ppl_ci_low),Math.abs(x.ppl_ci_high)]))*1.12;
+ const at=x=>50+x*50/lim;
+ $('comparison').innerHTML=all.map(x=>{
+   const ci=standalone?'<b style="left:'+at(x.ppl_ci_low)+'%;width:'+((x.ppl_ci_high-x.ppl_ci_low)*50/lim)+'%"></b>':'';
+   return '<span>'+domains[x.domain]+'</span><div class="track" aria-hidden="true">'+ci+'<i style="left:'+at(x.ppl_improvement_pct)+'%;--color:'+color(x.ppl_improvement_pct)+'"></i></div><span class="'+(x.ppl_improvement_pct<0?'bad':'ok')+'">'+pct(x.ppl_improvement_pct)+'<small>'+interval(x.ppl_ci_low,x.ppl_ci_high)+'</small></span>';
+ }).join('');
+ $('uncertainty').textContent=standalone?'Lines show 95% intervals from 5,000 paired resamples of whole prompts within each domain. An interval spanning zero leaves the direction uncertain. The prompts come from two documents.':'The blocks share history within each text. With only one example per domain, these are descriptive scores. No confidence interval is shown.';
+ $('table').innerHTML=all.map(x=>'<tr><td>'+domains[x.domain]+'</td><td>'+x.samples+'</td><td>'+num(x.ppl_before,4)+' → '+num(x.ppl_after,4)+'</td><td>'+x.correct_before+' → '+x.correct_after+'</td><td>'+signed(x.accuracy_gain_pp,' pp')+'</td><td>'+x.same+' / '+x.samples+'</td><td>'+x.strong_changed+' / '+x.strong+'</td></tr>').join('');
+ $('depth').hidden=standalone;
+ $('inset').replaceChildren();
+ if(!standalone){
+   const parts=matches.filter(v=>v.domain===dom&&v.block);
+   const max=Math.max(.1,...parts.map(v=>Math.abs(v.ppl_improvement_pct)));
+   for(const row of parts){
+     const btn=document.createElement('button'),v=row.ppl_improvement_pct;
+     btn.type='button';btn.title='Through '+row.end+' tokens, '+signed(v);
+     btn.setAttribute('aria-label',btn.title);
+     btn.innerHTML='<b><i style="'+(v>=0?'bottom':'top')+':50%;background:'+color(v)+';height:'+48*Math.abs(v)/max+'%"></i></b><span>'+row.end/1024+'</span>';
+     btn.onclick=()=>{
+       for(const el of $('inset').children)el.setAttribute('aria-pressed',String(el===btn));
+       $('blockInfo').textContent=(row.start/1024)+'K to '+row.end/1024+'K · '+signed(v)+' perplexity improvement ('+num(row.ppl_before,3)+' → '+num(row.ppl_after,3)+'). The top choice held on '+row.same+' of '+row.samples+' positions. '+row.strong_changed+' of '+row.strong+' confident choices changed.';
+     };
+     $('inset').append(btn);
+   }
+   $('inset').lastElementChild.click();
+ }
+}
+$('domain').onchange=draw;$('pair').onchange=draw;$('history').onchange=choose;
+choose();
+</script></main></body></html>
