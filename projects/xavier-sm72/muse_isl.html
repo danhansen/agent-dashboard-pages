@@ -56,7 +56,7 @@ td button{white-space:normal;text-align:left}td:first-child{max-width:240px}
 <p class="muted">The coding task requests a parser and tests, capped at 256 model tokens including reasoning. Short retrieval answers end naturally and are listed separately. Compare runs with the same task and input length. Prefill uses the server prompt timer. The first generated token belongs to first-token latency, so 256 tokens have 255 timed decode intervals. Total time includes local streaming and excludes setup. A dash indicates an unavailable client timer.</p>
 <h2>Global cache and attention</h2>
 <figure><div id="cache-info"></div><p id="cache-explain"></p><p id="cache-cost" class="muted"></p></figure>
-<h2>Where time goes during generation</h2>
+<h2>Where time goes during generation</h2><p><a href="muse_spec_rate.html">Compare individual layers and the time between stages</a></p>
 <figure><div id="parts"></div><p id="trace"></p><p id="gaps"></p></figure>
 <p class="muted">Bars show percentages of summed CUDA kernel time during a separate Nsight replay. The CPU and GPU can overlap. Periods with no recorded kernel can include transfers or synchronization. Packed-weight rates divide the minimum table bytes by kernel time. They are estimates and can include cache hits.</p>
 <h2>Attention cost as the prompt grows</h2>
