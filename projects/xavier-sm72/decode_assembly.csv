@@ -1,0 +1,4 @@
+kernel,registers,matrices,loop_instructions,imma,ldg,fadd,ffma,lop3,i2f,prmt,sts,lds
+sm72_pair_q4,158,2,580,128,27,144,144,64,0,0,0,0
+sm72_tile_q4,96,1,303,64,22,72,72,32,0,0,0,0
+sm72_split_q4,72,1,308,64,22,64,72,32,0,0,8,0
