@@ -1,0 +1,5 @@
+target_half,swap,common_output,tested,score_exact,same_group,first_changed,first_same_group,changed_winner,both_top_two,relative_l2,equal_inputs,moved,moved_ppb
+1,0,48,28,3,24,4,1,0,0,0.0046336,4,1,15.239
+0,0,48,26,16,26,17,1,0,0,0.0031716,0,0,0
+1,1,9,9,3,3,4,0,1,1,0.0033896,0,0,0
+0,1,48,26,3,3,4,0,0,0,0.0046232,0,0,0
