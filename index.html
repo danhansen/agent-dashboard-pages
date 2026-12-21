@@ -12,12 +12,12 @@
 *{box-sizing:border-box}
 body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.55 system-ui,sans-serif;font-variant-numeric:tabular-nums}
 main{width:min(1120px,92%);margin:auto;padding:34px 0 60px}
-header,footer,.spark>div,.stats,nav{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
-header,footer,.spark>div{justify-content:space-between}
+header,footer,.preview>div,.stats,nav{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header,footer,.preview>div{justify-content:space-between}
 header{padding-bottom:20px;border-bottom:1px solid var(--line)}
 .brand{display:inline-flex;align-items:center;gap:10px;font-size:15px;font-weight:680;letter-spacing:-.02em}
 .brand svg{height:29px;color:var(--accent)}
-header small,.spark small,footer,p{color:var(--muted)}
+header small,.preview small,footer,p{color:var(--muted)}
 h1{margin:56px 0 28px;font-size:clamp(36px,5.5vw,58px);letter-spacing:-.052em;line-height:1.12;font-weight:640}
 article{display:flex;gap:34px;align-items:center;justify-content:space-between;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:clamp(20px,3vw,36px);margin-bottom:22px}
 .text{flex:1;min-width:0}
@@ -31,17 +31,20 @@ p{margin:10px 0 16px;max-width:61ch}
 nav{gap:8px}
 nav a{border:1px solid var(--line);border-radius:8px;font-size:13px;padding:9px 11px;font-weight:620;min-height:42px;display:inline-flex;align-items:center}
 nav a:first-child{background:var(--accent);color:var(--card);border-color:var(--accent)}
-nav a:hover,.spark:hover{border-color:var(--accent)}
+nav a:hover,.preview:hover{border-color:var(--accent)}
 h2 a:hover,nav a:hover{text-decoration:underline;text-underline-offset:3px}
 :focus-visible{outline:3px solid var(--accent);outline-offset:4px}
-.spark{flex:0 0 min(34%,330px);background:var(--soft);border-radius:13px;padding:18px 20px;border:1px solid transparent}
-.spark svg{width:100%;display:block;margin:10px 0;color:var(--accent)}
-.spark>div:first-child{font-weight:660;font-size:15px}
-.spark small{font-size:12px}
-.ticks{font-size:13px;color:var(--muted)}
-strong{color:var(--ink);margin-left:4px}
+.preview{flex:0 0 min(43%,420px);background:var(--soft);border-radius:13px;padding:17px 19px;border:1px solid transparent}
+.preview>div{font-weight:670;font-size:16px;color:var(--accent)}
+.preview small{display:block;font-size:12px;margin-top:3px}
+.preview table{border-collapse:collapse;width:100%;font-size:15px;margin:10px 0;text-align:right}
+.preview th,.preview td{border-bottom:1px solid var(--line);padding:5px 0;font-weight:600}
+.preview th:first-child{text-align:left}
+.preview thead th{font-size:12px;color:var(--muted)}
+.preview td:nth-child(2){color:var(--accent)}
 footer{margin-top:32px;font-size:13px}
-@media(max-width:790px){main{padding:20px 0 46px}h1{margin:36px 0 20px}article{flex-direction:column;align-items:stretch;gap:22px}.spark{flex:auto}.spark svg{max-height:140px}.stats{gap:13px;font-size:14px;row-gap:4px}.stats b{font-size:16px}header small{font-size:12px}}
+@media(max-width:790px){main{padding:20px 0 46px}h1{margin:36px 0 20px}article{flex-direction:column;align-items:stretch;gap:22px}.preview{flex:auto;padding:14px}.preview table{font-size:14px}.stats{gap:13px;font-size:14px;row-gap:4px}.stats b{font-size:16px}header small{font-size:12px}}
+@media(max-width:430px){article{padding:14px}.preview{padding:13px 9px}.preview thead th{font-size:11px}.preview table{font-size:13px}}
 </style>
 </head>
 <body>
@@ -50,16 +53,15 @@ footer{margin-top:32px;font-size:13px}
 <h1>Projects</h1>
 <article><div class="text"><span class="tag">Optimization</span>
  <h2><a href="projects/xavier-sm72/index.html">AGX Xavier <span aria-hidden="true">↗</span></a></h2>
- <p>Inference on the Xavier GPU and both DLAs. Follow Muse Glimmer and Qwen4 across prompt lengths, speculative decoding, and accuracy checks.</p><ul class="stats"><li><b>164</b> results</li><li><b>106</b> queued</li><li><b>26</b> charts</li></ul>
- <nav aria-label="AGX Xavier shortcuts"><a href="projects/xavier-sm72/index.html#results">Results</a><a href="projects/xavier-sm72/index.html#queue">Experiment queue</a><a href="projects/xavier-sm72/index.html#charts">All charts</a><a href="projects/xavier-sm72/muse_isl.html">Decode by length</a><a href="projects/xavier-sm72/muse_compaction.html">Prefill by depth</a></nav></div><a class="spark" href="projects/xavier-sm72/muse_compaction.html">
-  <div>Muse · 128K prefill<span aria-hidden="true">↗</span></div>
-  <small>GPU only · 128K coding · tok/s per 4K</small>
-  <svg viewBox="0 0 310 104" role="img" aria-label="First block 266 tokens per second. Last block 96.">
-   <path d="M0 30H310 M0 65H310 M0 100H310" fill="none" stroke="currentColor" opacity=".17"/>
-   <polygon points="0,100 0,12.0 10,18.5 20,26.5 30,29.8 40,33.9 50,36.5 60,40.8 70,42.0 80,43.8 90,45.6 100,47.4 110,49.6 120,50.5 130,52.5 140,53.3 150,54.5 160,55.7 170,57.0 180,58.3 190,59.3 200,59.8 210,60.9 220,61.7 230,62.6 240,63.6 250,64.1 260,65.1 270,65.5 280,66.3 290,66.8 300,67.6 310,68.3 310,100" fill="currentColor" opacity=".09"/>
-   <polyline points="0,12.0 10,18.5 20,26.5 30,29.8 40,33.9 50,36.5 60,40.8 70,42.0 80,43.8 90,45.6 100,47.4 110,49.6 120,50.5 130,52.5 140,53.3 150,54.5 160,55.7 170,57.0 180,58.3 190,59.3 200,59.8 210,60.9 220,61.7 230,62.6 240,63.6 250,64.1 260,65.1 270,65.5 280,66.3 290,66.8 300,67.6 310,68.3" stroke="currentColor" stroke-width="2.8" fill="none" stroke-linejoin="round"/>
-  </svg>
-  <div class="ticks"><span>First 4K <strong>266</strong></span><span>Last 4K <strong>96</strong></span></div>
+ <p>Inference on the Xavier GPU and both DLAs. Follow Muse Glimmer and Qwen4 across prompt lengths, speculative decoding, and accuracy checks.</p><ul class="stats"><li><b>164</b> results</li><li><b>106</b> queued</li><li><b>27</b> charts</li></ul>
+ <nav aria-label="AGX Xavier shortcuts"><a href="projects/xavier-sm72/glimmer_scorecard.html">Performance scorecard</a><a href="projects/xavier-sm72/index.html#results">Results</a><a href="projects/xavier-sm72/index.html#queue">Experiment queue</a><a href="projects/xavier-sm72/index.html#charts">All charts</a><a href="projects/xavier-sm72/muse_isl.html">Decode by length</a><a href="projects/xavier-sm72/muse_compaction.html">Prefill by depth</a></nav></div><a class="preview" href="projects/xavier-sm72/glimmer_scorecard.html">
+  <div>Glimmer · FP16 KV<span aria-hidden="true">↗</span></div>
+  <small>Code repairs · tok/s and time to first token</small>
+  <table aria-label="Completed repairs with FP16 KV">
+   <thead><tr><th>Input</th><th>Prefill</th><th>Spec decode</th><th>TTFT</th></tr></thead>
+   <tbody><tr><th scope="row">8K</th><td>294.77</td><td>39.51</td><td>0:27.8</td></tr><tr><th scope="row">32K</th><td>241.49</td><td>35.02</td><td>2:15.7</td></tr><tr><th scope="row">64K</th><td>201.57</td><td>30.58</td><td>5:25.2</td></tr><tr><th scope="row">120K</th><td>157.26</td><td>20.01</td><td>13:01.5</td></tr></tbody>
+  </table>
+  <small>TTFT in minutes and seconds</small>
  </a></article>
 <footer>Only projects selected for this dashboard appear here.</footer>
 </main>

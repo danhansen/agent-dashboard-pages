@@ -1,0 +1,272 @@
+<!doctype html>
+<html lang="en">
+<head><meta name="robots" content="noindex,nofollow,noarchive"><meta name="referrer" content="no-referrer">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FP16 KV performance scorecard · Muse Glimmer 1.5 · AGX Xavier</title>
+<style>
+:root{color-scheme:light dark;--paper:#f5f6f3;--card:#fff;--ink:#172b30;--sub:#526467;--line:#d7e1df;--soft:#f2f7f6;--pp:#076556;--tg:#5844a2;--track:#e5ecea;--tint:#e4f3ed}
+@media(prefers-color-scheme:dark){:root{--paper:#111819;--card:#192324;--ink:#ecf5f1;--sub:#b6c9c6;--line:#374b4a;--soft:#132020;--pp:#82dec3;--tg:#c9b8ff;--track:#334441;--tint:#1b3b35}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.5 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+main{width:min(990px,92%);margin:auto;padding:24px 0 45px}
+header,.tools,.title,nav{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px}
+header{border-bottom:1px solid var(--line);padding-bottom:17px;color:var(--sub);font-size:14px}
+a{color:var(--pp);font-weight:610;text-underline-offset:3px}
+button{cursor:pointer;font:inherit;color:inherit;background:none;border:0}
+:focus-visible{outline:3px solid var(--pp);outline-offset:2px}
+h1,h2,p,dl,dd{margin:0}
+h1{font-size:clamp(30px,4.3vw,45px);line-height:1.1;letter-spacing:-.05em;font-weight:690;margin:6px 0 12px}
+h2{font-size:clamp(19px,2.4vw,23px);letter-spacing:-.03em;line-height:1.25}
+p{color:var(--sub);font-size:15px}
+.model{margin-top:28px;color:var(--pp);font-size:13px;font-weight:720;letter-spacing:.085em;text-transform:uppercase}
+.tools{margin:24px 0 12px;color:var(--sub);font-size:14px;gap:8px}
+.switch{display:inline-flex;gap:3px;background:var(--card);padding:3px;border:1px solid var(--line);border-radius:9px}
+.switch button{border-radius:6px;padding:6px 13px;font-size:14px;font-weight:620}
+.switch button[aria-pressed=true]{background:var(--pp);color:var(--card)}
+section{border:1px solid var(--line);border-radius:16px;background:var(--card);margin-bottom:18px;overflow:hidden}
+.intro{padding:21px 28px 16px}
+.intro p{margin-top:7px;font-size:14px}
+.badge{padding:4px 10px;border-radius:6px;background:var(--tint);color:var(--pp);font-size:13px;font-weight:660}
+table{border-collapse:collapse;width:100%;table-layout:fixed;text-align:right}
+.input{width:16%}.speed{width:32%}.time{width:20%}
+th,td{border-top:1px solid var(--line);padding:12px 28px 12px 10px}
+th:first-child{text-align:left;padding-left:28px}
+thead th{font-size:14px;font-weight:640;line-height:1.4;background:var(--soft)}
+small{display:block;color:var(--sub);font-size:12px;font-weight:480}
+abbr{text-decoration:none}
+.score{cursor:pointer;font-size:clamp(16px,2vw,21px);letter-spacing:-.025em;font-weight:600}
+.score th{padding-top:0;padding-bottom:0;font-weight:670}
+.score:hover,.score:focus-within,.more{background:var(--soft)}
+.score button{display:flex;align-items:center;gap:10px;padding:0;min-height:54px;letter-spacing:inherit;white-space:nowrap}
+.score button:before{content:"";width:7px;height:7px;border-right:2px solid var(--pp);border-bottom:2px solid var(--pp);transform:rotate(-45deg)}
+.score button[aria-expanded=true]:before{transform:rotate(45deg)}
+.prefill{color:var(--pp)}.decode{color:var(--tg)}
+.rate{float:right;min-width:7ch}
+.track{display:block;height:8px;border-radius:5px;background:var(--track);margin:.58em 8ch 0 0}
+.track i{display:block;height:100%;border-radius:inherit;background:currentColor}
+.more td{padding:15px 28px 19px}
+dl{display:grid;grid-template-columns:repeat(7,1fr);gap:12px;text-align:left}
+dt{color:var(--sub);font-size:12px}dd{font-size:15px;font-weight:630;margin-top:2px}
+.narrow{display:none}
+footer{margin:24px 0 0}footer p{font-size:14px;max-width:92ch;margin:9px 0}
+nav{justify-content:flex-start;font-size:14px;gap:9px 20px;padding:14px 0;margin:18px 0 0;border-top:1px solid var(--line)}
+@media(max-width:840px){
+ dl{grid-template-columns:repeat(4,1fr)}th,td{padding-right:19px}.intro,.more td{padding-left:19px;padding-right:19px}th:first-child{padding-left:19px}
+ .score button{gap:7px}.score button:before{width:6px;height:6px}
+}
+@media(max-width:690px){
+ main{width:94%;padding-top:14px}header{padding-bottom:12px;font-size:13px}.model{margin-top:19px;font-size:12px}
+ .intro{padding:16px 14px 12px}.tools{margin-top:16px;font-size:13px}
+ .input{width:19%}.speed{width:27%}.time{width:27%}
+ th,td{padding:9px 13px 9px 3px}th:first-child{padding-left:13px}
+ thead th{font-size:13px}small{font-size:11px}
+ .rate{float:none}.track{height:5px;margin:4px 0 0 7px}
+ .narrow{display:inline}.wide{display:none}.score button{min-height:56px}
+ .more td{padding:12px 14px}dl{grid-template-columns:repeat(3,1fr);gap:12px 6px}
+ p,.intro p,footer p{font-size:13px}nav{font-size:13px}
+}
+@media(max-width:420px){
+ .score{font-size:15px}.score button{gap:5px}.score button:before{width:5px;height:5px}
+ th,td{padding-right:9px;padding-left:1px}th:first-child{padding-left:9px}
+ thead th{font-size:12px}.narrow{display:inline}
+ .tools{gap:7px}.switch button{font-size:13px;padding:6px 10px}
+ dt{font-size:11px}dd{font-size:14px}
+}
+@media(max-width:365px){.score{font-size:14px}dl{grid-template-columns:repeat(2,1fr)}.tools{font-size:12px}}
+@media print{.tools,.track,nav{display:none}.rate{float:none}section{break-inside:avoid}}
+</style>
+</head>
+<body>
+<main>
+<header><a href="index.html#charts">← Xavier charts</a><span>AGX Xavier · 32 GB</span></header>
+<p class="model">Muse Glimmer 1.5 · 30B</p>
+<h1>FP16 KV performance scorecard</h1>
+<p>Balanced preset with Q4_K weights and an FP16 KV cache. The GPU and both DLAs process the prompt. The GPU runs DFlash2 speculative decoding.</p>
+<div class="tools">
+ <span>Select an input length for run details.</span>
+ <div class="switch" role="group" aria-label="Time format">
+  <button type="button" data-unit="clock" aria-pressed="true">Min / sec</button>
+  <button type="button" data-unit="seconds" aria-pressed="false">Seconds</button>
+ </div>
+</div>
+<section aria-labelledby="repairs">
+ <div class="intro">
+  <div class="title"><h2 id="repairs">Completed code repairs</h2><span class="badge">12 of 12 functions passed</span></div>
+  <p>Each prompt contained three repair tickets in source code. All four replies finished within the 2,048-token budget.</p>
+ </div>
+ <table aria-labelledby="repairs">
+<colgroup><col class="input"><col class="speed"><col class="speed"><col class="time"></colgroup>
+<thead><tr>
+ <th scope="col">Input<small>tokens</small></th>
+ <th scope="col" class="prefill">Prefill<small>tok/s</small></th>
+ <th scope="col" class="decode"><span class="wide">Speculative </span><span class="narrow">Spec </span>decode<small>tok/s</small></th>
+ <th scope="col"><abbr title="Time to first token">TTFT</abbr><small class="unit">m:ss.s</small></th>
+</tr></thead>
+<tbody id="repairs-8k">
+<tr class="score">
+ <th scope="row"><button type="button" aria-expanded="false" aria-controls="repairs-8k-more"><span>8K</span></button></th>
+ <td class="prefill"><span class="rate">294.77</span><span class="track" aria-hidden="true"><i style="width:100.00%"></i></span></td>
+ <td class="decode"><span class="rate">39.51</span><span class="track" aria-hidden="true"><i style="width:100.00%"></i></span></td>
+ <td><span class="duration" data-seconds="27.80" data-clock="0:27.8">0:27.8</span></td>
+</tr>
+<tr class="more" id="repairs-8k-more" hidden><td colspan="4">
+ <dl>
+  <div><dt>Input tokens</dt><dd>8,192</dd></div>
+  <div><dt>Output tokens</dt><dd>357</dd></div>
+  <div><dt>Drafts accepted</dt><dd>313</dd></div>
+  <div><dt>Verify steps</dt><dd>43</dd></div>
+  <div><dt>Tokens / step</dt><dd>8.28</dd></div>
+  <div><dt>Time / step</dt><dd>209.6 ms</dd></div>
+  <div><dt>Total time</dt><dd><span class="duration" data-seconds="36.82" data-clock="0:36.8">0:36.8</span></dd></div>
+ </dl>
+</td></tr>
+</tbody>
+<tbody id="repairs-32k">
+<tr class="score">
+ <th scope="row"><button type="button" aria-expanded="false" aria-controls="repairs-32k-more"><span>32K</span></button></th>
+ <td class="prefill"><span class="rate">241.49</span><span class="track" aria-hidden="true"><i style="width:81.93%"></i></span></td>
+ <td class="decode"><span class="rate">35.02</span><span class="track" aria-hidden="true"><i style="width:88.64%"></i></span></td>
+ <td><span class="duration" data-seconds="135.71" data-clock="2:15.7">2:15.7</span></td>
+</tr>
+<tr class="more" id="repairs-32k-more" hidden><td colspan="4">
+ <dl>
+  <div><dt>Input tokens</dt><dd>32,768</dd></div>
+  <div><dt>Output tokens</dt><dd>391</dd></div>
+  <div><dt>Drafts accepted</dt><dd>342</dd></div>
+  <div><dt>Verify steps</dt><dd>48</dd></div>
+  <div><dt>Tokens / step</dt><dd>8.12</dd></div>
+  <div><dt>Time / step</dt><dd>232.0 ms</dd></div>
+  <div><dt>Total time</dt><dd><span class="duration" data-seconds="146.86" data-clock="2:26.9">2:26.9</span></dd></div>
+ </dl>
+</td></tr>
+</tbody>
+<tbody id="repairs-64k">
+<tr class="score">
+ <th scope="row"><button type="button" aria-expanded="false" aria-controls="repairs-64k-more"><span>64K</span></button></th>
+ <td class="prefill"><span class="rate">201.57</span><span class="track" aria-hidden="true"><i style="width:68.38%"></i></span></td>
+ <td class="decode"><span class="rate">30.58</span><span class="track" aria-hidden="true"><i style="width:77.42%"></i></span></td>
+ <td><span class="duration" data-seconds="325.17" data-clock="5:25.2">5:25.2</span></td>
+</tr>
+<tr class="more" id="repairs-64k-more" hidden><td colspan="4">
+ <dl>
+  <div><dt>Input tokens</dt><dd>65,536</dd></div>
+  <div><dt>Output tokens</dt><dd>391</dd></div>
+  <div><dt>Drafts accepted</dt><dd>341</dd></div>
+  <div><dt>Verify steps</dt><dd>49</dd></div>
+  <div><dt>Tokens / step</dt><dd>7.96</dd></div>
+  <div><dt>Time / step</dt><dd>260.2 ms</dd></div>
+  <div><dt>Total time</dt><dd><span class="duration" data-seconds="337.94" data-clock="5:37.9">5:37.9</span></dd></div>
+ </dl>
+</td></tr>
+</tbody>
+<tbody id="repairs-120k">
+<tr class="score">
+ <th scope="row"><button type="button" aria-expanded="false" aria-controls="repairs-120k-more"><span>120K</span></button></th>
+ <td class="prefill"><span class="rate">157.26</span><span class="track" aria-hidden="true"><i style="width:53.35%"></i></span></td>
+ <td class="decode"><span class="rate">20.01</span><span class="track" aria-hidden="true"><i style="width:50.64%"></i></span></td>
+ <td><span class="duration" data-seconds="781.47" data-clock="13:01.5">13:01.5</span></td>
+</tr>
+<tr class="more" id="repairs-120k-more" hidden><td colspan="4">
+ <dl>
+  <div><dt>Input tokens</dt><dd>122,880</dd></div>
+  <div><dt>Output tokens</dt><dd>513</dd></div>
+  <div><dt>Drafts accepted</dt><dd>429</dd></div>
+  <div><dt>Verify steps</dt><dd>83</dd></div>
+  <div><dt>Tokens / step</dt><dd>6.17</dd></div>
+  <div><dt>Time / step</dt><dd>308.3 ms</dd></div>
+  <div><dt>Total time</dt><dd><span class="duration" data-seconds="807.08" data-clock="13:27.1">13:27.1</span></dd></div>
+ </dl>
+</td></tr>
+</tbody>
+</table>
+</section>
+<section aria-labelledby="capped">
+ <div class="intro">
+  <h2 id="capped">256-token generation samples</h2>
+  <p>These prompts used a different coding task. Both runs stopped before the final answer. Draft acceptance varies with the task and the part of the answer being generated.</p>
+ </div>
+ <table aria-labelledby="capped">
+<colgroup><col class="input"><col class="speed"><col class="speed"><col class="time"></colgroup>
+<thead><tr>
+ <th scope="col">Input<small>tokens</small></th>
+ <th scope="col" class="prefill">Prefill<small>tok/s</small></th>
+ <th scope="col" class="decode"><span class="wide">Speculative </span><span class="narrow">Spec </span>decode<small>tok/s</small></th>
+ <th scope="col"><abbr title="Time to first token">TTFT</abbr><small class="unit">m:ss.s</small></th>
+</tr></thead>
+<tbody id="capped-32k">
+<tr class="score">
+ <th scope="row"><button type="button" aria-expanded="false" aria-controls="capped-32k-more"><span>32K</span></button></th>
+ <td class="prefill"><span class="rate">241.55</span><span class="track" aria-hidden="true"><i style="width:81.95%"></i></span></td>
+ <td class="decode"><span class="rate">19.23</span><span class="track" aria-hidden="true"><i style="width:48.68%"></i></span></td>
+ <td><span class="duration" data-seconds="135.68" data-clock="2:15.7">2:15.7</span></td>
+</tr>
+<tr class="more" id="capped-32k-more" hidden><td colspan="4">
+ <dl>
+  <div><dt>Input tokens</dt><dd>32,768</dd></div>
+  <div><dt>Output tokens</dt><dd>256</dd></div>
+  <div><dt>Drafts accepted</dt><dd>199</dd></div>
+  <div><dt>Verify steps</dt><dd>56</dd></div>
+  <div><dt>Tokens / step</dt><dd>4.55</dd></div>
+  <div><dt>Time / step</dt><dd>236.8 ms</dd></div>
+  <div><dt>Total time</dt><dd><span class="duration" data-seconds="148.95" data-clock="2:29.0">2:29.0</span></dd></div>
+ </dl>
+</td></tr>
+</tbody>
+<tbody id="capped-128k">
+<tr class="score">
+ <th scope="row"><button type="button" aria-expanded="false" aria-controls="capped-128k-more"><span>128K</span></button></th>
+ <td class="prefill"><span class="rate">152.31</span><span class="track" aria-hidden="true"><i style="width:51.67%"></i></span></td>
+ <td class="decode"><span class="rate">12.70</span><span class="track" aria-hidden="true"><i style="width:32.14%"></i></span></td>
+ <td><span class="duration" data-seconds="860.66" data-clock="14:20.7">14:20.7</span></td>
+</tr>
+<tr class="more" id="capped-128k-more" hidden><td colspan="4">
+ <dl>
+  <div><dt>Input tokens</dt><dd>131,072</dd></div>
+  <div><dt>Output tokens</dt><dd>256</dd></div>
+  <div><dt>Drafts accepted</dt><dd>191</dd></div>
+  <div><dt>Verify steps</dt><dd>64</dd></div>
+  <div><dt>Tokens / step</dt><dd>3.98</dd></div>
+  <div><dt>Time / step</dt><dd>313.8 ms</dd></div>
+  <div><dt>Total time</dt><dd><span class="duration" data-seconds="880.78" data-clock="14:40.8">14:40.8</span></dd></div>
+ </dl>
+</td></tr>
+</tbody>
+</table>
+</section>
+<footer>
+ <p><strong>Time to first token (TTFT)</strong> starts when the local client sends an uncached prompt to the warm server and ends when it receives the first generated token. Model loading and DLA setup are excluded.</p>
+ <p>Prefill covers the entire input. Decode counts generated tokens after the first, including reasoning. Each throughput column has its own scale, shared across both tables. 1K means 1,024 tokens.</p>
+ <p>One timed request per row, with a separate Nsight replay that reproduced the output. The tests used a 28-layer DLA expansion bank, 2,048-token batches and 12 DFlash2 leaves.</p>
+ <nav aria-label="Evidence">
+  <a href="cache_depth.html#quality">Repair checks</a>
+  <a href="cache_depth.html#repeat">FP16 vs INT4</a>
+  <a href="cache_repairs.csv" download>Repairs CSV</a>
+  <a href="cache_release.csv" download>Release CSV</a>
+  <a href="https://github.com/danhansen/llama.cpp/tree/57389b22007032c8794335889b74c6cb03fa12ea/benches/xavier">Tested build ↗</a>
+ </nav>
+</footer>
+</main>
+<script>
+"use strict";
+for (const button of document.querySelectorAll(".switch button")) {
+  button.addEventListener("click", () => {
+    const unit = button.dataset.unit;
+    for (const option of document.querySelectorAll(".switch button")) {
+      option.setAttribute("aria-pressed", String(option === button));
+    }
+    for (const node of document.querySelectorAll(".duration")) node.textContent = node.dataset[unit];
+    for (const node of document.querySelectorAll(".unit")) node.textContent = unit === "clock" ? "m:ss.s" : "seconds";
+  });
+}
+for (const row of document.querySelectorAll(".score")) {
+  const button = row.querySelector("button");
+  const detail = document.getElementById(button.getAttribute("aria-controls"));
+  row.addEventListener("click", () => {
+    detail.hidden = !detail.hidden;
+    button.setAttribute("aria-expanded", String(!detail.hidden));
+  });
+}
+</script>
+</body>
+</html>
