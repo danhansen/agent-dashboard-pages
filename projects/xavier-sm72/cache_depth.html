@@ -1,0 +1,279 @@
+<!doctype html>
+<html lang="en"><head><meta name="robots" content="noindex,nofollow,noarchive"><meta name="referrer" content="no-referrer">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FP16 or INT4 for long prompts? · Muse on Xavier</title>
+<style>
+:root{color-scheme:light;--ink:#142f37;--dim:#486069;--bg:#f4f6f3;--paper:#fff;--line:#d7e1df;--ref:#345d96;--gain:#006754;--loss:#a13e22;--warm:#aa5e13;--soft:#e8efeb;--shade:#ebf1f7}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--ink:#e4f0ed;--dim:#aec5c5;--bg:#102122;--paper:#182d2f;--line:#355052;--ref:#9fc2ff;--gain:#73e1be;--loss:#ffac88;--warm:#f1ba6a;--soft:#273f40;--shade:#263a4b}}
+*{box-sizing:border-box}
+body{margin:auto;max-width:1100px;padding:20px clamp(12px,3vw,32px) 48px;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+header,nav,.row,.legend,.barRow{display:flex;align-items:center;justify-content:space-between;gap:.6rem 1rem;flex-wrap:wrap}
+header{font-weight:650;font-size:14px}
+nav,.legend{justify-content:flex-start}
+a{color:var(--gain);font-weight:650;text-underline-offset:.22em}
+h1,h2,h3,p{margin:0}
+h1{font-size:clamp(30px,4.5vw,49px);line-height:1.07;letter-spacing:-.048em;margin:32px 0 12px}
+h2{font-size:clamp(20px,3vw,25px);line-height:1.23;letter-spacing:-.028em}
+h3{font-size:16px;margin-top:20px}
+p{max-width:82ch;margin:.6rem 0 1rem}
+nav{margin-top:20px}nav a{font-size:14px}
+section{padding:clamp(13px,2.8vw,25px);margin-top:19px;background:var(--paper);border:1px solid var(--line);border-radius:13px}
+.controls{display:grid;grid-template-columns:minmax(160px,1fr) 2.5fr;gap:14px;margin:20px 0 15px}
+label,small,.note,caption{font-size:13px;color:var(--dim)}
+label{font-weight:620;max-width:100%;min-width:0}
+select{font:inherit;font-size:16px;background:var(--paper);color:var(--ink);border:1px solid var(--dim);border-radius:7px;padding:8px 25px 8px 10px;min-height:44px;display:block;width:100%;margin-top:4px;max-width:100%}
+#result{font-size:clamp(19px,2.6vw,24px);line-height:1.35;letter-spacing:-.015em;font-weight:620}
+#scope{margin-bottom:14px}
+.positive{color:var(--gain)}.negative{color:var(--loss)}.neutral{color:var(--dim)}
+.reference{color:var(--ref)}.trial{color:var(--gain)}
+table{width:100%;border-collapse:collapse;text-align:right;font-size:14px;margin:.65rem 0}
+th,td{padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:middle;line-height:1.28}
+th:first-child,td:first-child{text-align:left;padding-left:0}th:last-child,td:last-child{padding-right:0}
+tbody th{font-weight:500}thead{font-size:13px;color:var(--dim)}tbody td:last-child{font-weight:640}
+tr.group th{font-size:13px;text-transform:uppercase;letter-spacing:.068em;padding:17px 0 7px;font-weight:640}
+caption{text-align:left}
+.note{margin:12px 0 0;max-width:95ch}
+.stack{display:flex;height:20px;overflow:hidden;border-radius:4px;max-width:100%;background:var(--soft);margin:6px 0 11px}
+.primary{background:var(--ref)}.secondary{background:var(--warm)}
+.legend{font-size:13px;color:var(--dim);margin-top:12px}
+.dot{display:inline-block;vertical-align:middle;width:11px;height:11px;margin-right:5px;border-radius:2px}
+.plot{margin-top:15px;width:100%;overflow:hidden}
+svg{display:block;width:100%;font:12px system-ui,sans-serif}
+svg text{fill:var(--dim)}
+input{width:100%;height:28px;accent-color:var(--gain);margin:0}
+#readout{display:block;font-size:15px;font-weight:620;margin:2px 0}
+#matrix td,#matrix th{font-size:14px}
+#matrix button{border:1px solid var(--line);color:var(--ink);background:var(--bg);font:inherit;font-weight:650;border-radius:6px;min-height:40px;padding:5px 9px}
+#matrix button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
+details{margin-top:14px}
+summary{font-weight:620;color:var(--gain);cursor:pointer}
+details p{font-size:14px}
+[hidden]{display:none!important}
+@media(max-width:655px){.controls{grid-template-columns:100%}body{font-size:14px}th,td{font-size:13px;padding:9px 4px}thead th{font-size:12px}header{font-size:13px}.row label{width:100%}#matrix button{min-height:44px}#matrix tr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}#matrix thead{display:none}#matrix th{grid-column:1/-1;border:0}#matrix td{text-align:left;padding:0 5px 10px 0}#matrix td::before{display:block;content:attr(data-label);font-size:12px;color:var(--dim);font-weight:500;min-height:2.6em}}
+@media(max-width:430px){td,th{font-size:12px;line-height:1.36;padding:9px 2px}th:first-child{max-width:85px}thead th{font-size:11.5px;overflow-wrap:anywhere}#matrix th{max-width:none}#matrix td{font-size:13px}#matrix button{font-size:14px}small{font-size:12px}.barRow{font-size:13px}}
+</style></head>
+<body>
+<header><a href="index.html#charts">Xavier experiments</a><span>AGX Xavier · Muse Glimmer 1.5</span></header>
+<h1>FP16 or INT4 for long prompts?</h1>
+<p>With room for 131,584 tokens, storing keys and values for the 13 global attention layers in INT4 frees about 1,148 MiB. Keep that memory free, or spend it on 11 more feed-forward layers for the two DLAs. The 39 sliding-window layers and the draft cache stay in FP16.</p>
+<nav aria-label="Sections"><a href="#comparison">Requests</a><a href="#curves">Prefill by depth</a><a href="#memory">Memory</a><a href="#quality">Quality</a><a href="#data">Data</a></nav>
+<div class="controls">
+<label>Input length<select id="depth"></select></label>
+<label>What changes?<select id="effect"></select></label>
+</div>
+<main>
+<section id="comparison">
+<div id="result" aria-live="polite"></div>
+<p id="scope"></p>
+<p class="note">Positive improvement always means better. Lower time and memory use count as gains. Each row compares the same input with 256 generated tokens, on a warm server with an empty prompt cache.</p>
+<div id="rates"></div>
+<p id="match" class="note"></p>
+<details><summary>How to interpret verification speed</summary>
+<p>The first output arrives at the end of prefill. The remaining 255 outputs come from target passes plus accepted proposals. Time per step includes the draft, target and decisions, including any one-token tail. Each pass can emit a different number of tokens. A faster generation rate may reflect a more predictable answer.</p>
+<p>Nsight measurements come from separate replays with exactly matching token IDs within each configuration. The request timing excludes cold model loading, DLA weight preparation and profiling. The two DLAs work on prompt batches only.</p>
+<div id="details"></div>
+</details>
+</section>
+<section id="all"><h2>How does the comparison change with length?</h2>
+<p class="note">Percentage improvement from the selected change, relative to the first configuration. Choose a length to inspect that request.</p>
+<div id="matrix"></div></section>
+<section id="curves">
+<div class="row"><h2>Inside one prompt</h2><label>Measure<select id="measure">
+<option value="tps">4K interval · tokens/s</option>
+<option value="mean_tps">Average so far · tokens/s</option>
+<option value="global_ms">Global attention · ms</option>
+<option value="local_ms">Sliding attention · ms</option>
+<option value="kv_expand_ms">KV expansion · ms</option>
+<option value="uncovered_ms">Outside kernels · ms</option>
+</select></label></div>
+<div class="legend" id="key"></div>
+<div class="plot" id="plot"></div>
+<label>Inspect a 4K interval<input type="range" id="interval" min="1" step="1"></label>
+<output id="readout" for="interval"></output>
+<p class="note" id="how"></p>
+</section>
+<section id="memory"><h2>Where the memory goes</h2>
+<div class="legend"><span><i class="dot primary"></i>Global KV</span><span><i class="dot secondary"></i>DLA weights</span></div>
+<div id="budget"></div><div id="usage"></div><p id="counter" class="note"></p>
+<details><summary>What counts toward memory?</summary><p>The full 131,584-token slot is allocated at startup, even on shorter prompts. The bars compare only the two changing allocations. Peak resident memory and minimum system memory include other allocations. They can vary with the operating system. Setup time is the server's measured DLA weight preparation time.</p><div id="pressure"></div></details></section>
+<section id="quality"><h2>Can the model still repair the code?</h2>
+<p>The 256-token benchmark sets a uniform timing budget. It can end before a final answer. A separate test gives the model up to 2,048 tokens to implement three independent Python repairs described far apart in source text.</p>
+<div id="taskResults"></div>
+<p class="note">Only finished answers count. A full success also needs the three ticket IDs in the requested order. Passing a few tasks does not establish broad equivalence. The <a href="muse_kv_quality.html">fixed-history score comparison</a> measures how the next-token distribution changes.</p>
+</section>
+<section id="data"><h2>Data and controls</h2>
+<p>Balanced weights, 2,048-token microbatches, shared sliding-window prefix, DFlash2 with 12 leaves and a 256-token generation cap. One timed run and one independent profile per configuration and depth. Prompts match across configurations at a given length. Small changes need repeats.</p>
+<p>INT4 uses Q4_1 blocks. Long prompt batches expand keys and values for FP16 attention. Short verification reads the packed representation directly where eligible. Both sides use FP16 draft and local KV. Each DLA configuration caches 51 gates, seven down projections and the indicated number of expansion projections.</p>
+<nav aria-label="Data downloads"><a href="cache_depth.csv">Requests</a><a href="cache_depth_pairs.csv">Paired improvements</a><a href="cache_depth_bins.csv">4K intervals</a></nav>
+<nav aria-label="Related experiments"><a href="decode_changes.html#cache">Direct generation</a><a href="muse_spec_rate.html">DFlash2 timing</a><a href="muse_isl.html">Earlier trials</a></nav>
+</section>
+</main>
+<script>
+'use strict';
+const data={"series":[{"tag":"muCtxBudget32F28A","isl":32768,"osl":256,"cache":"f16","layers":28,"bank_mib":4567.5,"global_mib":1670.5,"swa_mib":156.0,"draft_mib":80.0,"peak_rss_mib":27987.625,"min_avail_mib":2397.5,"replay_avail_mib":2079.0,"swap_mib":54.5625,"swapin_pages":2,"swapout_pages":75,"peak_c":59.0,"min_rpm":3335,"bank_setup_s":3.507074,"prefill_tps":241.6413875,"prefill_s":135.605909,"last4k_tps":204.2281611,"slowest4k_tps":204.2281611,"ttft_s":135.6343421,"decode_tps":19.0422239,"decode_s":13.391293,"wall_s":149.0343742,"drafted":784,"accepted":199,"accept_pct":25.3826531,"steps":56,"ms_step":239.1302321,"emitted_step":4.5535714,"alternatives":29,"decode_attn_ms_step":44.0439057,"decode_uncovered_ms":518.419104,"inner_ms":466.654944,"outside_runtime_ms":320.1984,"expansion_ms":0,"submissions":2752,"decode_submissions":0,"reached_answer":0,"first_comment_correct":0,"markers_in_answer":3,"ended":0,"prompt_conversions":0,"prompt_packed":0,"prompt_attn_ms":40720.923328,"prompt_packed_ms":0,"prompt_rms":1663,"prompt_fused_gate":0,"decode_conversions":0,"decode_packed":0,"decode_attn_ms":2466.45872,"decode_packed_ms":0,"decode_rms":1,"decode_fused_gate":0,"target_ffn_step_ms":115.3791754,"target_head_step_ms":7.7979949,"target_gate_step_ms":8.56574,"target_projection_step_ms":18.7591823,"target_local_step_ms":10.0811714,"target_global_step_ms":29.2473811,"draft_ffn_step_ms":10.4442349,"draft_head_step_ms":7.4292954,"draft_projection_step_ms":2.0607446,"draft_attention_step_ms":4.7153531,"bridge_step_ms":1.8443023,"other_step_ms":17.0430086,"draft_total_step_ms":24.649628,"trace_idle_pct":3.8155513,"trace_step_ms":242.625068,"trace_gap_step_ms":9.257484,"prompt_global_ms":30162.556384,"prompt_local_ms":10558.366944,"prompt_int8_ms":67899.462656,"prompt_outside_ms":950.554816,"request_majflt":1,"request_pswpin":1,"request_pswpout":0,"request_begin_swap_mib":54.25,"request_end_swap_mib":52.5625,"replay_majflt":0,"replay_pswpin":0,"replay_pswpout":0,"replay_begin_swap_mib":0.0,"replay_end_swap_mib":0.0},{"tag":"muCtxBudget32Q28A","isl":32768,"osl":256,"cache":"q4_1","layers":28,"bank_mib":4567.5,"global_mib":522.03,"swa_mib":156.0,"draft_mib":80.0,"peak_rss_mib":26890.625,"min_avail_mib":3566.375,"replay_avail_mib":3241.3125,"swap_mib":0.0,"swapin_pages":1,"swapout_pages":22,"peak_c":59.0,"min_rpm":3334,"bank_setup_s":3.586522,"prefill_tps":240.9822374,"prefill_s":135.976827,"last4k_tps":203.023544,"slowest4k_tps":203.023544,"ttft_s":136.0047879,"decode_tps":18.5428329,"decode_s":13.751944,"wall_s":149.7637456,"drafted":797,"accepted":198,"accept_pct":24.8431619,"steps":57,"ms_step":241.2621754,"emitted_step":4.4736842,"alternatives":24,"decode_attn_ms_step":49.4815281,"decode_uncovered_ms":521.32944,"inner_ms":471.028736,"outside_runtime_ms":322.001312,"expansion_ms":137.594368,"submissions":2752,"decode_submissions":0,"reached_answer":0,"first_comment_correct":0,"markers_in_answer":3,"ended":0,"prompt_conversions":416,"prompt_packed":0,"prompt_attn_ms":40725.86992,"prompt_packed_ms":0,"prompt_rms":1663,"prompt_fused_gate":0,"decode_conversions":0,"decode_packed":741,"decode_attn_ms":2820.447104,"decode_packed_ms":1958.2944,"decode_rms":1,"decode_fused_gate":0,"target_ffn_step_ms":113.0105707,"target_head_step_ms":7.6690184,"target_gate_step_ms":8.4136865,"target_projection_step_ms":18.4407764,"target_local_step_ms":10.1333103,"target_global_step_ms":34.6446596,"draft_ffn_step_ms":10.4726799,"draft_head_step_ms":7.4330549,"draft_projection_step_ms":2.0604778,"draft_attention_step_ms":4.7035582,"bridge_step_ms":1.8178594,"other_step_ms":17.2031478,"draft_total_step_ms":24.6697707,"trace_idle_pct":3.7308466,"trace_step_ms":245.1489302,"trace_gap_step_ms":9.1461305,"prompt_global_ms":30324.943584,"prompt_local_ms":10538.520704,"prompt_int8_ms":67958.049152,"prompt_outside_ms":909.706016,"request_majflt":0,"request_pswpin":1,"request_pswpout":0,"request_begin_swap_mib":0.0,"request_end_swap_mib":0.0,"replay_majflt":0,"replay_pswpin":1,"replay_pswpout":0,"replay_begin_swap_mib":0.0,"replay_end_swap_mib":0.0},{"tag":"muCtxBudget32Q39A","isl":32768,"osl":256,"cache":"q4_1","layers":39,"bank_mib":5715.33,"global_mib":522.03,"swa_mib":156.0,"draft_mib":80.0,"peak_rss_mib":28067.0,"min_avail_mib":2325.4375,"replay_avail_mib":2115.8125,"swap_mib":0.6875,"swapin_pages":1,"swapout_pages":21,"peak_c":59.5,"min_rpm":3332,"bank_setup_s":4.165113,"prefill_tps":247.4764995,"prefill_s":132.408532,"last4k_tps":207.413409,"slowest4k_tps":207.413409,"ttft_s":132.4351655,"decode_tps":18.3887543,"decode_s":13.867171,"wall_s":146.3096884,"drafted":820,"accepted":197,"accept_pct":24.0243902,"steps":58,"ms_step":239.0891552,"emitted_step":4.3965517,"alternatives":29,"decode_attn_ms_step":49.7936072,"decode_uncovered_ms":530.802176,"inner_ms":478.065408,"outside_runtime_ms":328.611904,"expansion_ms":137.602144,"submissions":3104,"decode_submissions":0,"reached_answer":0,"first_comment_correct":0,"markers_in_answer":3,"ended":0,"prompt_conversions":416,"prompt_packed":0,"prompt_attn_ms":40706.646336,"prompt_packed_ms":0,"prompt_rms":1663,"prompt_fused_gate":0,"decode_conversions":0,"decode_packed":754,"decode_attn_ms":2888.029216,"decode_packed_ms":2016.981664,"decode_rms":1,"decode_fused_gate":0,"target_ffn_step_ms":110.9920883,"target_head_step_ms":7.5240099,"target_gate_step_ms":8.264341,"target_projection_step_ms":18.1560712,"target_local_step_ms":10.1227851,"target_global_step_ms":35.0436204,"draft_ffn_step_ms":10.251717,"draft_head_step_ms":7.2979526,"draft_projection_step_ms":2.0276309,"draft_attention_step_ms":4.6272017,"bridge_step_ms":1.7808739,"other_step_ms":17.0481495,"draft_total_step_ms":24.2045021,"trace_idle_pct":3.7772213,"trace_step_ms":242.288203,"trace_gap_step_ms":9.1517617,"prompt_global_ms":30280.285632,"prompt_local_ms":10563.962848,"prompt_int8_ms":63875.080704,"prompt_outside_ms":1006.175136,"request_majflt":0,"request_pswpin":1,"request_pswpout":0,"request_begin_swap_mib":0.6875,"request_end_swap_mib":0.6875,"replay_majflt":1,"replay_pswpin":7,"replay_pswpout":13,"replay_begin_swap_mib":0.9375,"replay_end_swap_mib":2.3125}],"pairs":[{"isl":32768,"control":"muCtxBudget32F28A","trial":"muCtxBudget32Q28A","effect":"precision","prefix":4,"freed_mib":1148.47,"free_change_mib":1168.875,"prefill_saved_s":-0.370918,"decode_saved_s":-0.360651,"saved_s":-0.7293714,"accepted_change":-1,"prefill_tps_improvement":-0.2727803,"decode_tps_improvement":-2.6225456,"last4k_tps_improvement":-0.5898389,"ms_step_improvement":-0.8915407,"emitted_step_improvement":-1.754386,"wall_s_improvement":-0.4893981,"decode_attn_ms_step_improvement":-12.3459133},{"isl":32768,"control":"muCtxBudget32F28A","trial":"muCtxBudget32Q39A","effect":"capacity","prefix":5,"freed_mib":0.64,"free_change_mib":-72.0625,"prefill_saved_s":3.197377,"decode_saved_s":-0.475878,"saved_s":2.7246858,"accepted_change":-2,"prefill_tps_improvement":2.4147817,"decode_tps_improvement":-3.4316877,"last4k_tps_improvement":1.5596516,"ms_step_improvement":0.0171777,"emitted_step_improvement":-3.4482759,"wall_s_improvement":1.8282264,"decode_attn_ms_step_improvement":-13.0544768},{"isl":32768,"control":"muCtxBudget32Q28A","trial":"muCtxBudget32Q39A","effect":"bank","prefix":4,"freed_mib":-1147.83,"free_change_mib":-1240.9375,"prefill_saved_s":3.568295,"decode_saved_s":-0.115227,"saved_s":3.4540572,"accepted_change":-1,"prefill_tps_improvement":2.6949132,"decode_tps_improvement":-0.8309337,"last4k_tps_improvement":2.1622443,"ms_step_improvement":0.9006883,"emitted_step_improvement":-1.7241379,"wall_s_improvement":2.3063373,"decode_attn_ms_step_improvement":-0.630698}],"bins":[{"tag":"muCtxBudget32F28A","isl":32768,"cache":"f16","layers":28,"start":0,"end":4096,"elapsed_s":13.29,"tps":308.2016554,"mean_tps":308.2016554,"span_ms":13457.49232,"global_ms":433.972032,"local_ms":1011.215872,"int8_ms":8517.839296,"weights_ms":983.04064,"uncovered_ms":144.579488,"kv_expand_ms":0},{"tag":"muCtxBudget32F28A","isl":32768,"cache":"f16","layers":28,"start":4096,"end":8192,"elapsed_s":27.78,"tps":282.6777088,"mean_tps":294.8884089,"span_ms":14556.846336,"global_ms":1237.28768,"local_ms":1364.590176,"int8_ms":8502.081344,"weights_ms":979.275872,"uncovered_ms":113.767936,"kv_expand_ms":0},{"tag":"muCtxBudget32F28A","isl":32768,"cache":"f16","layers":28,"start":8192,"end":12288,"elapsed_s":43.656,"tps":257.9994961,"mean_tps":281.473337,"span_ms":15937.210112,"global_ms":2618.185088,"local_ms":1365.824864,"int8_ms":8500.176896,"weights_ms":978.774848,"uncovered_ms":116.53616,"kv_expand_ms":0},{"tag":"muCtxBudget32F28A","isl":32768,"cache":"f16","layers":28,"start":12288,"end":16384,"elapsed_s":60.373,"tps":245.0200395,"mean_tps":271.3795902,"span_ms":16754.58272,"global_ms":3446.164544,"local_ms":1364.306656,"int8_ms":8492.009376,"weights_ms":979.636416,"uncovered_ms":117.1176,"kv_expand_ms":0},{"tag":"muCtxBudget32F28A","isl":32768,"cache":"f16","layers":28,"start":16384,"end":20480,"elapsed_s":77.91,"tps":233.5633233,"mean_tps":262.8674111,"span_ms":17688.521024,"global_ms":4372.423616,"local_ms":1362.5376,"int8_ms":8497.769696,"weights_ms":979.043872,"uncovered_ms":119.570304,"kv_expand_ms":0},{"tag":"muCtxBudget32F28A","isl":32768,"cache":"f16","layers":28,"start":20480,"end":24576,"elapsed_s":96.284,"tps":222.9236965,"mean_tps":255.2449005,"span_ms":18484.79248,"global_ms":5171.0048,"local_ms":1366.458048,"int8_ms":8489.697696,"weights_ms":978.172032,"uncovered_ms":123.093664,"kv_expand_ms":0},{"tag":"muCtxBudget32F28A","isl":32768,"cache":"f16","layers":28,"start":24576,"end":28672,"elapsed_s":115.548,"tps":212.6245847,"mean_tps":248.1393014,"span_ms":19334.808224,"global_ms":6033.034208,"local_ms":1363.926208,"int8_ms":8479.313664,"weights_ms":975.882496,"uncovered_ms":125.1712,"kv_expand_ms":0},{"tag":"muCtxBudget32F28A","isl":32768,"cache":"f16","layers":28,"start":28672,"end":32768,"elapsed_s":135.604,"tps":204.2281611,"mean_tps":241.6447892,"span_ms":20038.631392,"global_ms":6850.484416,"local_ms":1359.50752,"int8_ms":8420.574688,"weights_ms":971.978368,"uncovered_ms":90.718464,"kv_expand_ms":0},{"tag":"muCtxBudget32Q28A","isl":32768,"cache":"q4_1","layers":28,"start":0,"end":4096,"elapsed_s":13.26,"tps":308.8989442,"mean_tps":308.8989442,"span_ms":13437.136576,"global_ms":433.228128,"local_ms":1008.852448,"int8_ms":8513.887872,"weights_ms":978.968032,"uncovered_ms":137.404704,"kv_expand_ms":3.251872},{"tag":"muCtxBudget32Q28A","isl":32768,"cache":"q4_1","layers":28,"start":4096,"end":8192,"elapsed_s":27.77,"tps":282.2880772,"mean_tps":294.9945985,"span_ms":14532.399616,"global_ms":1229.79312,"local_ms":1360.227904,"int8_ms":8501.780864,"weights_ms":976.198848,"uncovered_ms":107.688448,"kv_expand_ms":7.227392},{"tag":"muCtxBudget32Q28A","isl":32768,"cache":"q4_1","layers":28,"start":8192,"end":12288,"elapsed_s":43.64,"tps":258.0970384,"mean_tps":281.5765353,"span_ms":15960.055392,"global_ms":2619.316192,"local_ms":1363.365856,"int8_ms":8524.499584,"weights_ms":979.907296,"uncovered_ms":106.814272,"kv_expand_ms":11.159776},{"tag":"muCtxBudget32Q28A","isl":32768,"cache":"q4_1","layers":28,"start":12288,"end":16384,"elapsed_s":60.327,"tps":245.4605381,"mean_tps":271.5865201,"span_ms":16780.714048,"global_ms":3453.702496,"local_ms":1363.416256,"int8_ms":8509.18096,"weights_ms":976.983328,"uncovered_ms":111.591488,"kv_expand_ms":15.084032},{"tag":"muCtxBudget32Q28A","isl":32768,"cache":"q4_1","layers":28,"start":16384,"end":20480,"elapsed_s":77.95,"tps":232.4235374,"mean_tps":262.7325208,"span_ms":17664.52896,"global_ms":4369.6968,"local_ms":1361.297696,"int8_ms":8489.663424,"weights_ms":974.976928,"uncovered_ms":114.871328,"kv_expand_ms":19.0232},{"tag":"muCtxBudget32Q28A","isl":32768,"cache":"q4_1","layers":28,"start":20480,"end":24576,"elapsed_s":96.435,"tps":221.585069,"mean_tps":254.8452325,"span_ms":18539.772704,"global_ms":5224.526624,"local_ms":1362.4888,"int8_ms":8498.99808,"weights_ms":976.0976,"uncovered_ms":119.53296,"kv_expand_ms":23.021184},{"tag":"muCtxBudget32Q28A","isl":32768,"cache":"q4_1","layers":28,"start":24576,"end":28672,"elapsed_s":115.8,"tps":211.515621,"mean_tps":247.5993092,"span_ms":19429.291424,"global_ms":6110.983296,"local_ms":1360.357568,"int8_ms":8496.87424,"weights_ms":976.541376,"uncovered_ms":120.737152,"kv_expand_ms":26.933824},{"tag":"muCtxBudget32Q28A","isl":32768,"cache":"q4_1","layers":28,"start":28672,"end":32768,"elapsed_s":135.975,"tps":203.023544,"mean_tps":240.9854753,"span_ms":20070.369408,"global_ms":6883.696928,"local_ms":1358.514176,"int8_ms":8423.164128,"weights_ms":969.925952,"uncovered_ms":91.065664,"kv_expand_ms":31.893088},{"tag":"muCtxBudget32Q39A","isl":32768,"cache":"q4_1","layers":39,"start":0,"end":4096,"elapsed_s":12.809,"tps":319.7751581,"mean_tps":319.7751581,"span_ms":12944.37488,"global_ms":433.413376,"local_ms":1008.663776,"int8_ms":7992.829152,"weights_ms":950.861664,"uncovered_ms":159.24624,"kv_expand_ms":3.246272},{"tag":"muCtxBudget32Q39A","isl":32768,"cache":"q4_1","layers":39,"start":4096,"end":8192,"elapsed_s":26.883,"tps":291.0331107,"mean_tps":304.727895,"span_ms":14102.261536,"global_ms":1237.054688,"local_ms":1369.172992,"int8_ms":8018.570368,"weights_ms":956.302624,"uncovered_ms":113.037984,"kv_expand_ms":7.23456},{"tag":"muCtxBudget32Q39A","isl":32768,"cache":"q4_1","layers":39,"start":8192,"end":12288,"elapsed_s":42.3,"tps":265.680742,"mean_tps":290.4964539,"span_ms":15439.49024,"global_ms":2620.275392,"local_ms":1365.961888,"int8_ms":7986.00016,"weights_ms":950.607456,"uncovered_ms":122.196384,"kv_expand_ms":11.146528},{"tag":"muCtxBudget32Q39A","isl":32768,"cache":"q4_1","layers":39,"start":12288,"end":16384,"elapsed_s":58.571,"tps":251.7362178,"mean_tps":279.7288761,"span_ms":16256.003616,"global_ms":3436.39584,"local_ms":1365.121504,"int8_ms":7987.960544,"weights_ms":950.051552,"uncovered_ms":123.144384,"kv_expand_ms":15.136448},{"tag":"muCtxBudget32Q39A","isl":32768,"cache":"q4_1","layers":39,"start":16384,"end":20480,"elapsed_s":75.743,"tps":238.527836,"mean_tps":270.3880227,"span_ms":17178.06304,"global_ms":4349.697696,"local_ms":1365.973312,"int8_ms":7994.319616,"weights_ms":951.096768,"uncovered_ms":122.8184,"kv_expand_ms":19.07216},{"tag":"muCtxBudget32Q39A","isl":32768,"cache":"q4_1","layers":39,"start":20480,"end":24576,"elapsed_s":93.716,"tps":227.8974017,"mean_tps":262.2391054,"span_ms":18057.741024,"global_ms":5228.66256,"local_ms":1363.696288,"int8_ms":7990.019936,"weights_ms":950.790624,"uncovered_ms":128.654208,"kv_expand_ms":22.995232},{"tag":"muCtxBudget32Q39A","isl":32768,"cache":"q4_1","layers":39,"start":24576,"end":28672,"elapsed_s":112.658,"tps":216.2390455,"mean_tps":254.5047844,"span_ms":18927.083968,"global_ms":6105.03664,"local_ms":1362.954656,"int8_ms":7982.029344,"weights_ms":949.332384,"uncovered_ms":131.946464,"kv_expand_ms":26.907072},{"tag":"muCtxBudget32Q39A","isl":32768,"cache":"q4_1","layers":39,"start":28672,"end":32768,"elapsed_s":132.406,"tps":207.413409,"mean_tps":247.481232,"span_ms":19588.59168,"global_ms":6869.74944,"local_ms":1362.418432,"int8_ms":7923.351584,"weights_ms":944.572544,"uncovered_ms":105.131072,"kv_expand_ms":31.863872}],"tasks":[],"depths":[32768]};
+const by=id=>document.getElementById(id);
+const options=(node,items)=>node.replaceChildren(...items.map(([k,label])=>new Option(label,k)));
+const precision=['precision','INT4 · same 28 cached layers'];
+const capacity=['capacity','INT4 + 11 layers · same budget'];
+const bank=['bank','28 to 39 layers · keep INT4'];
+const effects=[capacity,precision,bank];
+const explanation={
+  precision:'Both use the same 28 cached expansion layers. Only global KV storage and the matching attention path change.',
+  capacity:'FP16 with 28 cached expansion layers and INT4 with 39 use approximately equal combined memory. Both the cache format and offload coverage change.',
+  bank:'Both use INT4 global KV. Eleven more expansion projections run on the DLAs during prefill.'
+};
+const index=new Map(data.series.map(r=>[r.tag,r]));
+const fmt=(v,d=2)=>Number(v).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
+const len=v=>v/1024+'K';
+const name=r=>(r.cache==='f16'?'FP16':'INT4')+' · '+r.layers;
+const pct=p=>Math.abs(p)<.005?'<span class="neutral">0.00%</span>':'<span class="'+(p>0?'positive':'negative')+'">'+(p>0?'+':'−')+fmt(Math.abs(p))+'%</span>';
+const getDelta=(a,b,sign)=>a>0?pct(sign*100*(b/a-1)):'—';
+const pair=()=>data.pairs.find(r=>r.isl==by('depth').value&&r.effect===by('effect').value);
+function setChoices(e){
+  const found=effects.filter(([key])=>data.pairs.some(r=>r.isl==by('depth').value&&r.effect===key));
+  options(by('effect'),found);
+  if(found.some(([key])=>key===e))by('effect').value=e;
+}
+function compareTable(a,b,measures){
+  const cell=(row,k,d)=>fmt(row[k],d);
+  let header='<table><thead><tr><th>Measure</th><th class="reference">'+name(a)+'</th><th class="trial">'+name(b)+'</th><th>Improve<wbr>ment</th></tr></thead><tbody>';
+  return header+measures.map(([label,k,d,s])=>k?'<tr><th scope="row">'+label+'</th><td>'+cell(a,k,d)+'</td><td>'+cell(b,k,d)+'</td><td>'+(s?getDelta(a[k],b[k],s):'—')+'</td></tr>':'<tr class="group"><th colspan="4">'+label+'</th></tr>').join('')+'</tbody></table>';
+}
+function drawPair(p,a,b){
+  const who=name(b)+' versus '+name(a);
+  by('result').innerHTML=who+' at '+len(a.isl)+'<br>'+pct(p.wall_s_improvement)+' request time improvement';
+  by('scope').textContent=explanation[p.effect]+' The second request took '+fmt(Math.abs(p.saved_s))+' s '+(p.saved_s>=0?'less.':'longer.');
+  by('rates').innerHTML=compareTable(a,b,[
+    ['Full request · s','wall_s',2,-1],['First token · s','ttft_s',2,-1],['Prefill · tok/s','prefill_tps',2,1],
+    ['Final 4K · tok/s','last4k_tps',2,1],['Slowest 4K · tok/s','slowest4k_tps',2,1],
+    ['Generation · tok/s','decode_tps',2,1],['Generation · s','decode_s',2,-1],
+    ['Speculative decoding'],['Per step · ms','ms_step',2,-1],['Tokens / step','emitted_step',3,1],
+    ['Target passes','steps',0,-1],['Accepted tokens','accepted',0],['Draft acceptance · %','accept_pct',2]
+  ]);
+  by('match').textContent=p.prefix===256?'All 256 generated token IDs match.':'The first '+p.prefix+' of 256 token IDs match. The continuations diverge, so also compare step time and tokens per step.';
+  by('details').innerHTML=compareTable(a,b,[
+    ['Timed request'],['Draft tokens','drafted',0],['Alternatives accepted','alternatives',0],
+    ['Nsight · per target step'],['Full step · ms','trace_step_ms',2,-1],
+    ['Target FFN · ms','target_ffn_step_ms',2,-1],['Global attention · ms','target_global_step_ms',2,-1],
+    ['Sliding attention · ms','target_local_step_ms',2,-1],['Draft model · ms','draft_total_step_ms',2,-1],
+    ['Draft features · ms','bridge_step_ms',2,-1],['Outside kernels · ms','trace_gap_step_ms',2,-1],
+    ['All attention kernels · ms','decode_attn_ms_step',2,-1],['Full profiling window'],['Prefill global attention · ms','prompt_global_ms',1,-1],['Of which KV expansion · ms','expansion_ms',2,-1],
+    ['Prefill expansions','prompt_conversions',0],['Packed generation calls','decode_packed',0],
+    ['Generation expansions','decode_conversions',0],['All gaps in generation · ms','decode_uncovered_ms',1,-1],
+    ['Interior gaps · ms','inner_ms',1,-1],['DLA submissions in prefill','submissions',0],['DLA submissions in generation','decode_submissions',0]
+  ]);
+  const items=data.pairs.filter(q=>q.effect===p.effect);
+  const metrics=[['Request time','wall_s'],['Prefill rate','prefill_tps'],['Generation rate','decode_tps']];
+  by('matrix').innerHTML='<table><thead><tr><th>Input</th>'+metrics.map(([x])=>'<th>'+x+'</th>').join('')+'</tr></thead><tbody>'+items.map(r=>'<tr><th scope="row"><button data-depth="'+r.isl+'" aria-pressed="'+(r.isl===p.isl)+'">'+len(r.isl)+'</button></th>'+metrics.map(([m,k])=>'<td data-label="'+m+'">'+pct(r[k+'_improvement'])+'</td>').join('')+'</tr>').join('')+'</tbody></table>';
+  by('all').hidden=items.length<2;
+  by('matrix').querySelectorAll('button').forEach(node=>node.onclick=()=>{
+     by('depth').value=node.dataset.depth;
+     setChoices(p.effect);draw();by('comparison').scrollIntoView();by('depth').focus({preventScroll:true});
+  });
+}
+function drawBudget(a,b,p){
+  const size=r=>r.global_mib+r.bank_mib, max=Math.max(size(a),size(b));
+  by('budget').innerHTML=[a,b].map(r=>'<div class="barRow"><h3>'+name(r)+'</h3><strong>'+fmt(size(r),1)+' MiB</strong></div><div class="stack" aria-hidden="true"><div class="primary" style="width:'+100*r.global_mib/max+'%"></div><div class="secondary" style="width:'+100*r.bank_mib/max+'%"></div></div>').join('');
+  by('usage').innerHTML=compareTable(a,b,[
+    ['Global KV · MiB','global_mib',1,-1],['DLA weights · MiB','bank_mib',1],['Peak RSS · MiB','peak_rss_mib',0,-1],
+    ['Available low · MiB','min_avail_mib',0,1],['Replay low · MiB','replay_avail_mib',0,1],['DLA setup · s','bank_setup_s',2,-1]
+  ]);
+  const noise=[a,b].some(r=>r.request_pswpin||r.request_pswpout||r.request_majflt);
+  by('counter').textContent='Global KV and DLA weights used '+fmt(Math.abs(p.freed_mib))+' MiB '+(p.freed_mib>=0?'less.':'more.')+
+    (noise?' A measured request had major faults or system swap activity. See the counters below.':' No process major faults or system swap traffic during either timed request.');
+  by('pressure').innerHTML=compareTable(a,b,[
+    ['During the request only'],['Process major faults','request_majflt',0],['System swap in · pages','request_pswpin',0],
+    ['System swap out · pages','request_pswpout',0],['Process swap at start · MiB','request_begin_swap_mib',1],
+    ['Process swap at end · MiB','request_end_swap_mib',1],
+    ['Startup and request'],['Peak process swap · MiB','swap_mib',1],['System swap in · pages','swapin_pages',0],
+    ['System swap out · pages','swapout_pages',0],['Peak GPU · °C','peak_c',1],['Fan low · RPM','min_rpm',0]
+  ]);
+}
+function drawTasks(a,b){
+  function one(r){
+    if(!r)return '—';
+    if(!r.completed)return 'Incomplete';
+    if(r.full)return '3/3 · full';
+    return r.passed+'/3 · '+(r.ordered?'IDs OK':'IDs missed');
+  }
+  const tasks=data.tasks,ns=[...new Set(tasks.map(x=>x.isl))].sort((x,y)=>x-y);
+  const find=(x,n)=>tasks.find(t=>t.format===x.cache&&t.layers===x.layers&&t.isl===n);
+  if(!tasks.length){
+    by('taskResults').textContent='No completed repair comparison is included yet.';
+    return;
+  }
+  by('taskResults').innerHTML='<table><thead><tr><th>Input</th><th>'+name(a)+'</th><th>'+name(b)+'</th></tr></thead><tbody>'+
+      ns.map(n=>'<tr><th>'+len(n)+'</th><td>'+one(find(a,n))+'</td><td>'+one(find(b,n))+'</td></tr>').join('')+'</tbody></table>';
+}
+function drawCurve(){
+  const p=pair(),a=index.get(p.control),b=index.get(p.trial),metric=by('measure').value;
+  const group=r=>data.bins.filter(t=>t.tag===r.tag);
+  const first=group(a),second=group(b),n=first.length;
+  const timed=['tps','mean_tps'].includes(metric);
+  const t=Math.max(1,Math.min(Number(by('interval').value),n));
+  const series=[first,second].map(list=>list.map(r=>r[metric]));
+  const values=series.flat(),peak=Math.max(...values),trough=Math.min(...values);
+  const unit=timed?' tok/s':' ms';
+  const decimals=peak<5?2:peak<500?1:0;
+  const W=Math.max(220,by('plot').clientWidth),H=249,L=peak>=1000?59:44,R=24;
+  const w=W-L-R,h=194;
+  const distance=Math.max(peak-trough,peak*.08,.02);
+  const base=Math.max(0,trough-distance*.14);
+  const top=peak+distance*.14;
+  const x=j=>L+(n>1?w*j/(n-1):w/2);
+  const y=v=>14+h*(1-(v-base)/(top-base));
+  const ink=['var(--ref)','var(--gain)'];
+  const pieces=['<svg width="'+W+'" height="'+H+'" role="img" aria-label="Comparison over '+n+' prompt intervals. Use the range control for values.">'];
+  const line=(x0,y0,x1,y1,color)=>'<line x1="'+x0+'" y1="'+y0+'" x2="'+x1+'" y2="'+y1+'" stroke="'+color+'"/>';
+  const text=(x,y,v,align='middle')=>'<text x="'+x+'" y="'+y+'" text-anchor="'+align+'">'+v+'</text>';
+  for(let i=0;i<=4;i++){
+    const level=base+(top-base)*i/4,yy=y(level);
+    pieces.push(line(L,yy,L+w,yy,'var(--line)'),text(L-7,yy+4,fmt(level,decimals),'end'));
+  }
+  const ticks=Math.min(n,Math.max(2,Math.floor(w/52)));
+  for(let i=0;i<ticks;i++){
+    const j=ticks===1?0:Math.round((n-1)*i/(ticks-1));
+    pieces.push(text(x(j),H-13,len(first[j].end)));
+  }
+  pieces.push(line(x(t-1),10,x(t-1),h+20,'var(--dim)'));
+  series.forEach((rows,s)=>{
+    const pts=rows.map((v,j)=>x(j)+','+y(v)).join(' ');
+    pieces.push('<polyline points="'+pts+'" stroke="'+ink[s]+'" stroke-width="2.3" '+(s?'stroke-dasharray="6 4"':'')+' fill="none"/>');
+    rows.forEach((v,j)=>{
+      const active=j===t-1;
+      if(s===0)pieces.push('<circle fill="'+ink[s]+'" cx="'+x(j)+'" cy="'+y(v)+'" r="'+(active?5.5:3)+'"/>');
+      else{
+        const r=active?3.8:2.25;
+        pieces.push('<rect x="'+(x(j)-r)+'" y="'+(y(v)-r)+'" width="'+r*2+'" height="'+r*2+'" fill="'+ink[s]+'"/>');
+      }
+    });
+  });
+  pieces.push('</svg>');
+  by('plot').innerHTML=pieces.join('');
+  by('key').innerHTML='<span class="reference">● '+name(a)+' · solid</span><span class="trial">■ '+name(b)+' · dashed</span>';
+  const u=first[t-1],v=second[t-1];
+  by('readout').innerHTML=fmt(u.start,0)+'–'+fmt(u.end,0)+' tokens · <span class="reference">'+fmt(u[metric],2)+'</span> → <span class="trial">'+fmt(v[metric],2)+'</span>'+unit+' · '+getDelta(u[metric],v[metric],timed?1:-1);
+  by('how').textContent=timed?'Each point uses the unprofiled server clock. The running average divides all processed tokens by total elapsed prefill time. Interval rates cover just the last 4,096 tokens.':'Each point sums two 2,048-token batches from the profiled replay. The gap measure includes waits, transfers and host work whenever no GPU kernel runs.';
+  by('plot').onclick=ev=>{
+    const j=n===1?0:Math.round((ev.clientX-by('plot').getBoundingClientRect().left-L)*(n-1)/w);
+    by('interval').value=Math.min(n,Math.max(1,j+1));drawCurve();
+  };
+}
+function draw(){
+  const p=pair(),a=index.get(p.control),b=index.get(p.trial);
+  drawPair(p,a,b);drawBudget(a,b,p);drawTasks(a,b);
+  by('interval').max=a.isl/4096;by('interval').value=a.isl/4096;
+  drawCurve();
+  const url=new URL(location.href);url.searchParams.set('depth',a.isl);url.searchParams.set('effect',p.effect);
+  if(location.protocol!=='file:')history.replaceState(null,'',url);
+}
+const params=new URLSearchParams(location.search);
+options(by('depth'),data.depths.map(n=>[n,len(n)+' · '+fmt(n,0)+' tokens']));
+by('depth').value=data.depths.includes(Number(params.get('depth')))?Number(params.get('depth')):data.depths.at(-1);
+setChoices(params.get('effect'));
+by('depth').onchange=()=>{setChoices(by('effect').value);draw()};
+by('effect').onchange=draw;
+by('interval').oninput=drawCurve;by('measure').onchange=drawCurve;
+draw();
+window.addEventListener('resize',drawCurve);
+</script></body></html>
