@@ -1,0 +1,3 @@
+inputs,positions,columns,matches,top2_hits,common_prefix,mean_kl_nats,max_kl_nats,mean_tv,max_tv,ref_rank_in_int4,int4_rank_in_ref
+4096,64,202048,62,64,36,0.00350433,0.03693789,0.01794695,0.12309443,2,2
+8192,64,202048,63,64,35,0.00221574,0.02886566,0.0127654,0.10004266,2,3
