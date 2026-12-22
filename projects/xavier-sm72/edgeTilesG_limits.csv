@@ -1,0 +1,2 @@
+sms,warp,threads_sm,regs_sm,regs_block,shared_sm,optin_block,l2,bus,panel,table
+8,32,2048,65536,65536,98304,98304,524288,256,5184,2176
