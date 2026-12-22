@@ -1,0 +1,13 @@
+task,minimum,passes,eligible,copy_delta,root_oracle,tree_oracle,tree_wins
+rust,1,119,71,-228,0,37,14
+rust,2,119,15,-53,0,10,4
+rust,4,119,2,-5,0,0,0
+rust,8,119,0,0,0,0,0
+cppparse,1,112,65,-186,0,18,12
+cppparse,2,112,17,-68,0,3,3
+cppparse,4,112,4,-11,0,0,0
+cppparse,8,112,2,-9,0,0,0
+pydeque,1,108,50,-178,0,9,7
+pydeque,2,108,8,-35,0,4,3
+pydeque,4,108,3,-14,0,2,1
+pydeque,8,108,1,-1,0,0,0
