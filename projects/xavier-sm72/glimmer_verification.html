@@ -32,9 +32,13 @@ summary{cursor:pointer;font-weight:620;font-size:15px}details{background:var(--c
 tr.picked>td:first-child{box-shadow:inset 3px 0 var(--violet)}
 .detail select{white-space:nowrap;text-overflow:ellipsis}
 #whatIf{margin:19px 0;padding:15px 18px 10px;background:var(--band);border-radius:12px}
-#whatIf h3{margin:0 0 9px}#whatIf input{width:100%;margin:9px 0;accent-color:var(--strong)}
+#whatIf input{width:100%;accent-color:var(--strong)}
 #whatIf p{margin:4px 0 10px}#whatIf output{font-variant-numeric:tabular-nums}
-#registers:focus-visible{outline:2px solid var(--violet);outline-offset:3px}
+#whatIf input:focus-visible{outline:2px solid var(--violet);outline-offset:3px}
+#whatIf .budgets{display:flex;align-items:start;flex-wrap:wrap;gap:3px 24px;margin:6px 0}
+.budgets label{flex:1 1 16rem;min-width:0}.budgets label:last-child{flex:0 1 15rem}
+#whatIf input{height:38px;margin:2px 0 5px}#sharedBytes{font:inherit;font-size:16px;background:var(--card);color:var(--ink);border:1px solid var(--dim);border-radius:8px;padding:4px 8px}
+#whatIf h3{margin:0}#whatIf button{font-size:14px}
 .legend .diamond{display:inline-block;height:10px;width:10px;background:var(--sand);transform:rotate(45deg);margin-left:6px}
 .legend .ring{display:inline-block;height:14px;width:14px;border:2px solid var(--violet);border-radius:50%;margin-left:6px}
 </style></head>
@@ -119,13 +123,19 @@ tr.picked>td:first-child{box-shadow:inset 3px 0 var(--violet)}
 </div>
 <p class="small">The bars show resource use at the resident block limit reported by CUDA. Register allocation rounds up to a multiple of 256 per warp. More resident warps can hide memory latency. If a tighter limit pushes live values into local memory, the added traffic can outweigh that benefit.</p>
 <div id="whatIf">
-<h3>What if the register count changed?</h3>
-<div class="flex"><label for="registers">Registers per thread · <b id="regCount"></b></label>
+<div class="flex"><h3>How many blocks fit per SM?</h3>
 <button id="restoreReg">Reset to measured</button></div>
-<input type="range" min="32" max="255" step="1" id="registers" aria-describedby="modelNote">
-<output for="registers" id="warpModel"></output>
+<div class="budgets">
+<label for="registers"><span>Registers per thread · <b id="regCount"></b></span>
+<input type="range" min="32" max="255" step="1" id="registers" aria-describedby="modelNote"></label>
+<label for="sharedBytes"><span>Shared bytes per block · <b id="sharedStatus"></b></span>
+<input type="number" min="0" step="1" required inputmode="numeric" id="sharedBytes" aria-describedby="sharedLimit"></label>
+</div>
+<output for="registers sharedBytes" id="warpModel"></output>
+<p id="sharedLimit"></p>
 <p id="waves"></p>
 <p class="small" id="modelNote"></p>
+<p class="small"><a href="https://github.com/danhansen/llama.cpp/blob/xavier/glimmer-edge-audit/benches/xavier/SM72.md#calculate-resident-blocks">Xavier tuning guide and worked examples ↗</a></p>
 </div>
 <div class="scroller" tabindex="0" role="region" aria-label="Matrix schedules"><table id="kernelTable"></table></div>
 <p class="small">Each timing is the mean of two medians of 11 launches. Layers 8 and 41 use opposite orders. The output test repeats the same vocabulary subset. Packing is outside these microbenchmark times. Resident warps show CUDA’s resource ceiling. Runtime utilization may be lower.</p>
@@ -258,30 +268,44 @@ $('reset').onclick=()=>{$('temp').value=1.75;$('children').value=16;$('leaves').
 replay();
 options('width',[8,12,16,20,24,28,32,48,64],24);
 function modelResidency(r){
- const slider=$('registers'),m=data.board;
+ const slider=$('registers'),shared=$('sharedBytes'),m=data.board;
  const grouped=n=>n.toLocaleString('en-US');
  const round256=n=>Math.ceil(n/256)*256;
- const allocation=reg=>{
+ shared.max=m.optin_block;
+ function allocation(reg,bytes){
   const rpw=round256(reg*m.warp),partition=Math.floor((m.regs_sm/4)/rpw);
-  const byBlock=rpw*4*Math.ceil(r.warps/4)<=m.regs_block;
-  const byShared=r.shared?Math.floor(m.shared_sm/round256(r.shared)):32;
-  const blocks=byBlock?Math.min(32,Math.floor(m.threads_sm/(m.warp*r.warps)),byShared,Math.floor(4*partition/r.warps)):0;
-  return {rpw,partition,blocks,warps:blocks*r.warps};
- };
+  const admitted=rpw*4*Math.ceil(r.warps/4)<=m.regs_block;
+  const byThreads=Math.floor(m.threads_sm/(m.warp*r.warps));
+  const beforeShared=admitted?Math.min(32,byThreads,Math.floor(4*partition/r.warps)):0;
+  const blocks=bytes?Math.min(beforeShared,Math.floor(m.shared_sm/round256(bytes))):beforeShared;
+  return {rpw,partition,beforeShared,blocks,warps:blocks*r.warps};
+ }
  function render(){
-  const n=+slider.value,v=allocation(n);
-  let next=n-1;
-  while(next>=+slider.min&&allocation(next).warps===v.warps)next--;
-  const gain=next>=+slider.min?' At '+next+' registers per thread, '+allocation(next).warps+' warps would fit.':' No further gain within this range.';
+  const n=+slider.value,bytes=shared.valueAsNumber;
   $('regCount').textContent=n+(n===r.reg?' (measured)':' (hypothetical)');
-  $('warpModel').innerHTML='<b>'+v.warps+' resident warps per SM</b> in '+v.blocks+' whole blocks. Each warp uses '+grouped(v.rpw)+' registers after rounding. Each of four partitions fits '+v.partition+' warps before block limits.'+gain;
+  $('sharedStatus').textContent=bytes===r.shared?'measured':'hypothetical';
+  if(!shared.validity.valid){
+   $('sharedStatus').textContent='check value';
+   $('warpModel').textContent='Enter whole bytes from 0 to '+grouped(m.optin_block)+'.';
+   $('sharedLimit').textContent=$('waves').textContent='';
+   return;
+  }
+  const v=allocation(n,bytes);
+  let next=n-1;
+  while(next>=+slider.min&&allocation(next,bytes).warps===v.warps)next--;
+  const gain=next>=+slider.min?' At '+next+' registers per thread, '+allocation(next,bytes).warps+' warps would fit.':' Fewer registers alone cannot add another block.';
+  $('warpModel').innerHTML='<b>'+v.warps+' resident warps per SM</b> in '+v.blocks+(v.blocks===1?' whole block':' whole blocks')+'. Each warp uses '+grouped(v.rpw)+' registers after rounding. Each of four partitions fits '+v.partition+' warps before block limits.'+gain;
+  const budget=v.beforeShared?Math.floor(m.shared_sm/(256*v.beforeShared))*256:0;
+  const limit=bytes>budget?'Shared memory reduces the limit from '+v.beforeShared+' to '+v.blocks+(v.blocks===1?' block':' blocks')+' per SM. ':'';
+  const optin=bytes>48*1024?' This requires a dynamic shared memory opt-in.':'';
+  $('sharedLimit').textContent=v.beforeShared?limit+'Each block can use up to '+grouped(budget)+' shared bytes to keep '+v.beforeShared+' blocks resident. CUDA would allocate '+grouped(round256(bytes))+' bytes for this request in 256-byte units.'+optin:'';
   const wave=v.blocks*m.sms,total=r.grid_blocks,tail=wave&&(total%wave||wave);
   $('waves').textContent=!wave?'No block fits this register limit.':grouped(total)+' blocks share '+m.sms+' SMs. At full residency, up to '+wave+' blocks fit across the GPU at once. For equal-duration blocks, the grid would take '+Math.ceil(total/wave)+' waves, with '+tail+' of '+wave+' places filled in the last wave.';
  }
- const reset=()=>{slider.value=r.reg;render()};
- slider.oninput=render;
+ const reset=()=>{slider.value=r.reg;shared.value=r.shared;render()};
+ slider.oninput=shared.oninput=render;
  $('restoreReg').onclick=reset;
- $('modelNote').textContent='The model matched all '+grouped(data.occupancy.checked)+' CUDA residency estimates. Registers set the limit in '+grouped(data.occupancy.register_limited)+' cases. The model holds block size and shared memory fixed and assumes uniform work per block. It cannot predict spills or speed. The measured bars above stay fixed.';
+ $('modelNote').textContent='At the measured settings, the model matched all '+grouped(data.occupancy.checked)+' CUDA residency estimates. Registers set the limit in '+grouped(data.occupancy.register_limited)+' cases. Changing these inputs keeps the block size and measured results fixed. The calculated limits assume up to 96 KiB of shared memory per SM and cannot predict spills or speed.';
  reset();
 }
 function resources(rows,explain){
