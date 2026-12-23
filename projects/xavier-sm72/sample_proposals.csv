@@ -1,0 +1,7 @@
+seed,outputs,greedy_proposed,greedy_accepted,greedy_passes,probabilistic_proposed,probabilistic_accepted,probabilistic_passes
+72,128,442,95,32,547,88,39
+133,128,455,92,35,435,95,32
+204,128,355,100,27,300,105,22
+315,128,584,83,44,351,102,25
+426,128,380,99,28,467,93,34
+537,128,647,80,47,494,90,37
