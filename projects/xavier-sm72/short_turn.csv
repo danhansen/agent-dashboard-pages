@@ -1,0 +1,3 @@
+policy,seed,wall_s,ttft_s,prefill_tps,decode_tps,passes,accepted,drafted,ms_pass,tile_ms,uncovered_pct,d2h_mb,d2h_ms,post_target_gap_ms,short_layers,shared_mib,min_available_mib
+sample,72,31.98972,4.22052,242.9476,18.4029,137,374,2042,202.6818,649.048,3.205,1819.41,49.934,162.922,0,0.0,4350
+sample,72,30.51743,3.95827,259.0589,19.2414,133,378,1961,199.6796,618.5,3.311,1748.584,48.533,154.084,28,2915.5,4267
