@@ -5,22 +5,45 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>FP16 KV performance scorecard · Muse Glimmer 1.5 · AGX Xavier</title>
 <style>
-:root{color-scheme:light dark;--paper:#f5f6f3;--card:#fff;--ink:#172b30;--sub:#526467;--line:#d7e1df;--soft:#f2f7f6;--pp:#076556;--tg:#5844a2;--track:#e5ecea;--tint:#e4f3ed}
-@media(prefers-color-scheme:dark){:root{--paper:#111819;--card:#192324;--ink:#ecf5f1;--sub:#b6c9c6;--line:#374b4a;--soft:#132020;--pp:#82dec3;--tg:#c9b8ff;--track:#334441;--tint:#1b3b35}}
+:root{color-scheme:light dark;--paper:#f5f6f3;--card:#fff;--ink:#172b30;--sub:#526467;--line:#d7e1df;--soft:#f2f7f6;--pp:#076556;--tg:#5844a2;--track:#e5ecea;--tint:#e4f3ed;--warning:#985128}
+@media(prefers-color-scheme:dark){:root{--paper:#111819;--card:#192324;--ink:#ecf5f1;--sub:#b6c9c6;--line:#374b4a;--soft:#132020;--pp:#82dec3;--tg:#c9b8ff;--track:#334441;--tint:#1b3b35;--warning:#ffbc8c}}
 *{box-sizing:border-box}
 body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.5 system-ui,sans-serif;font-variant-numeric:tabular-nums}
-main{width:min(990px,92%);margin:auto;padding:24px 0 45px}
+[hidden]{display:none!important}
+main{width:min(1024px,92%);margin:auto;padding:24px 0 45px}
 header,.tools,.title,nav{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px}
 header{border-bottom:1px solid var(--line);padding-bottom:17px;color:var(--sub);font-size:14px}
 a{color:var(--pp);font-weight:610;text-underline-offset:3px}
-button{cursor:pointer;font:inherit;color:inherit;background:none;border:0}
+button,select{cursor:pointer;font:inherit;color:inherit;background:none;border:0}
 :focus-visible{outline:3px solid var(--pp);outline-offset:2px}
 h1,h2,p,dl,dd{margin:0}
 h1{font-size:clamp(30px,4.3vw,45px);line-height:1.1;letter-spacing:-.05em;font-weight:690;margin:6px 0 12px}
 h2{font-size:clamp(19px,2.4vw,23px);letter-spacing:-.03em;line-height:1.25}
 p{color:var(--sub);font-size:15px}
 .model{margin-top:28px;color:var(--pp);font-size:13px;font-weight:720;letter-spacing:.085em;text-transform:uppercase}
-.tools{margin:24px 0 12px;color:var(--sub);font-size:14px;gap:8px}
+.tools{display:grid;grid-template-columns:1fr 1fr auto;align-items:end;margin:22px 0 10px;color:var(--sub);font-size:13px;gap:12px}
+.tools label{min-width:0;font-weight:600}
+select{display:block;background:var(--card);border:1px solid var(--line);color:var(--ink);width:100%;font-weight:590;padding:0 10px;height:41px;margin-top:5px;border-radius:9px;font-size:14px}
+option{background:var(--card)}
+.switch{height:41px;align-items:stretch}
+.run-info{margin:0 0 16px;min-height:42px}
+.run-info p,.more p{font-size:13px}
+code{color:var(--ink);font-size:.98em}
+.difference td{text-align:left;font-size:13px;padding:10px 14px 12px clamp(10px,2.6vw,28px);color:var(--sub);background:var(--soft)}
+.difference strong{color:var(--warning)}
+.more p{text-align:left;margin-bottom:12px}
+.score td{vertical-align:middle}
+.score td small{clear:both;line-height:1.3;letter-spacing:0;margin-top:3px;padding-top:1px;font-weight:650}
+.gain{color:var(--pp)}.loss{color:var(--warning)}
+.prior{font-weight:440;margin-right:6px}
+footer details{padding:10px 0;border-top:1px solid var(--line);margin-top:14px}
+footer summary{font-size:15px;font-weight:620;color:var(--pp);cursor:pointer}
+footer p strong{color:var(--ink)}
+@media screen{#print-run{display:none}}
+@media(max-width:905px){
+ .prior{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+ select{font-size:13px}
+}
 .switch{display:inline-flex;gap:3px;background:var(--card);padding:3px;border:1px solid var(--line);border-radius:9px}
 .switch button{border-radius:6px;padding:6px 13px;font-size:14px;font-weight:620}
 .switch button[aria-pressed=true]{background:var(--pp);color:var(--card)}
@@ -29,7 +52,7 @@ section{border:1px solid var(--line);border-radius:16px;background:var(--card);m
 .intro p{margin-top:7px;font-size:14px}
 .badge{padding:4px 10px;border-radius:6px;background:var(--tint);color:var(--pp);font-size:13px;font-weight:660}
 table{border-collapse:collapse;width:100%;table-layout:fixed;text-align:right}
-.input{width:16%}.speed{width:32%}.time{width:20%}
+.input{width:14%}.speed{width:32%}.time{width:22%}
 th,td{border-top:1px solid var(--line);padding:12px 28px 12px 10px}
 th:first-child{text-align:left;padding-left:28px}
 thead th{font-size:14px;font-weight:640;line-height:1.4;background:var(--soft)}
@@ -38,7 +61,8 @@ abbr{text-decoration:none}
 .score{cursor:pointer;font-size:clamp(16px,2vw,21px);letter-spacing:-.025em;font-weight:600}
 .score th{padding-top:0;padding-bottom:0;font-weight:670}
 .score:hover,.score:focus-within,.more{background:var(--soft)}
-.score button{display:flex;align-items:center;gap:10px;padding:0;min-height:54px;letter-spacing:inherit;white-space:nowrap}
+.score button{display:flex;text-align:left;align-items:center;gap:10px;padding:0;min-height:54px;letter-spacing:inherit;white-space:nowrap}
+.score button small{margin-top:1px;letter-spacing:0}
 .score button:before{content:"";width:7px;height:7px;border-right:2px solid var(--pp);border-bottom:2px solid var(--pp);transform:rotate(-45deg)}
 .score button[aria-expanded=true]:before{transform:rotate(45deg)}
 .prefill{color:var(--pp)}.decode{color:var(--tg)}
@@ -46,24 +70,34 @@ abbr{text-decoration:none}
 .track{display:block;height:8px;border-radius:5px;background:var(--track);margin:.58em 8ch 0 0}
 .track i{display:block;height:100%;border-radius:inherit;background:currentColor}
 .more td{padding:15px 28px 19px}
-dl{display:grid;grid-template-columns:repeat(7,1fr);gap:12px;text-align:left}
+dl{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;text-align:left}
 dt{color:var(--sub);font-size:12px}dd{font-size:15px;font-weight:630;margin-top:2px}
-.narrow{display:none}
+.narrow,.unit-label{display:none}
 footer{margin:24px 0 0}footer p{font-size:14px;max-width:92ch;margin:9px 0}
 nav{justify-content:flex-start;font-size:14px;gap:9px 20px;padding:14px 0;margin:18px 0 0;border-top:1px solid var(--line)}
 @media(max-width:840px){
- dl{grid-template-columns:repeat(4,1fr)}th,td{padding-right:19px}.intro,.more td{padding-left:19px;padding-right:19px}th:first-child{padding-left:19px}
+ dl{grid-template-columns:repeat(5,1fr)}th,td{padding-right:19px}.intro,.more td{padding-left:19px;padding-right:19px}th:first-child{padding-left:19px}
  .score button{gap:7px}.score button:before{width:6px;height:6px}
+}
+@media(max-width:790px){
+ .tools{grid-template-columns:1fr auto;gap:8px}
+ .tools label{grid-column:1}
+ .switch{grid-column:2;grid-row:1/3;align-self:center;margin-top:22px}
 }
 @media(max-width:690px){
  main{width:94%;padding-top:14px}header{padding-bottom:12px;font-size:13px}.model{margin-top:19px;font-size:12px}
- .intro{padding:16px 14px 12px}.tools{margin-top:16px;font-size:13px}
+ .intro{padding:16px 14px 12px}.tools{display:flex;margin-top:16px;font-size:13px;gap:8px}
+ .tools label{display:flex;align-items:center;justify-content:space-between;gap:6px;width:100%}
+ select{width:calc(100% - 93px);padding:0 4px;margin-top:0;height:37px}
+ .switch{margin:0 0 1px auto;height:36px}.tools .unit-label{display:inline;font-size:13px}
+ .run-info{margin-bottom:13px}.run-info p,.more p{font-size:12px}
+ .score td small{margin-top:5px}
  .input{width:19%}.speed{width:27%}.time{width:27%}
  th,td{padding:9px 13px 9px 3px}th:first-child{padding-left:13px}
  thead th{font-size:13px}small{font-size:11px}
  .rate{float:none}.track{height:5px;margin:4px 0 0 7px}
  .narrow{display:inline}.wide{display:none}.score button{min-height:56px}
- .more td{padding:12px 14px}dl{grid-template-columns:repeat(3,1fr);gap:12px 6px}
+ .more td{padding:12px 14px}dl{grid-template-columns:repeat(2,1fr);gap:12px 6px}
  p,.intro p,footer p{font-size:13px}nav{font-size:13px}
 }
 @media(max-width:420px){
@@ -73,8 +107,14 @@ nav{justify-content:flex-start;font-size:14px;gap:9px 20px;padding:14px 0;margin
  .tools{gap:7px}.switch button{font-size:13px;padding:6px 10px}
  dt{font-size:11px}dd{font-size:14px}
 }
-@media(max-width:365px){.score{font-size:14px}dl{grid-template-columns:repeat(2,1fr)}.tools{font-size:12px}}
-@media print{.tools,.track,nav{display:none}.rate{float:none}section{break-inside:avoid}}
+@media(max-width:365px){
+ .tools .unit-label,select{font-size:12px}select{width:calc(100% - 80px)}
+ .score td small{font-size:11px}.score button small{font-size:10px}
+ .score{font-size:14px}dl{grid-template-columns:repeat(2,1fr)}.tools{font-size:12px}}
+@media print{
+ .tools,.track,nav{display:none}.rate{float:none}section{break-inside:avoid}
+ body{background:white;color:black}.run-info{min-height:0}
+}
 </style>
 </head>
 <body>
@@ -82,18 +122,32 @@ nav{justify-content:flex-start;font-size:14px;gap:9px 20px;padding:14px 0;margin
 <header><a href="index.html#charts">← Xavier charts</a><span>AGX Xavier · 32 GB</span></header>
 <p class="model">Muse Glimmer 1.5 · 30B</p>
 <h1>FP16 KV performance scorecard</h1>
-<p>Balanced preset with Q4_K weights and an FP16 KV cache. The GPU and both DLAs process the prompt. The GPU runs DFlash2 speculative decoding.</p>
+<p>One uncached coding request at a time on a warm server. The GPU and both DLAs read the prompt. The GPU generates the reply with DFlash2.</p>
 <div class="tools">
- <span>Select an input length for run details.</span>
+ <label>Show run<select id="run" autocomplete="off"><option value="fast" selected>Tuned · 28 Dec 2026</option>
+<option value="std">Balanced · 28 Dec 2026</option>
+<option value="archive">Original Balanced · 21 Dec 2026</option></select></label>
+ <label>Compare<select id="compare" autocomplete="off"><option value="fast" disabled>Tuned · 28 Dec 2026</option>
+<option value="std">Balanced · 28 Dec 2026</option>
+<option value="archive" selected>Original Balanced · 21 Dec 2026</option>
+ <option value="none">No comparison</option></select></label>
+ <span class="unit-label" aria-hidden="true">Time format</span>
  <div class="switch" role="group" aria-label="Time format">
   <button type="button" data-unit="clock" aria-pressed="true">Min / sec</button>
   <button type="button" data-unit="seconds" aria-pressed="false">Seconds</button>
  </div>
 </div>
+<div class="run-info" aria-live="polite">
+ <p id="print-run"></p>
+ <p data-run="fast">Build <code>8fea054</code> · 5 of 6 outputs match the original token for token. Different replies can change decode speed.</p>
+<p data-run="std" hidden>Build <code>8fea054</code> · All six outputs match the original token for token.</p>
+<p data-run="archive" hidden>Build <code>57389b2</code> · The six original timings are the reference for output comparisons.</p>
+ <p><span id="legend">A positive change means higher throughput or less time to the first token. </span>Select a row for details and the UTC run time.</p>
+</div>
 <section aria-labelledby="repairs">
  <div class="intro">
   <div class="title"><h2 id="repairs">Completed code repairs</h2><span class="badge">12 of 12 functions passed</span></div>
-  <p>Each prompt contained three repair tickets in source code. All four replies finished within the 2,048-token budget.</p>
+  <p>Each prompt contained three repair tickets. All four replies finished within the 2,048-token budget.</p>
  </div>
  <table aria-labelledby="repairs">
 <colgroup><col class="input"><col class="speed"><col class="speed"><col class="time"></colgroup>
@@ -103,14 +157,64 @@ nav{justify-content:flex-start;font-size:14px;gap:9px 20px;padding:14px 0;margin
  <th scope="col" class="decode"><span class="wide">Speculative </span><span class="narrow">Spec </span>decode<small>tok/s</small></th>
  <th scope="col"><abbr title="Time to first token">TTFT</abbr><small class="unit">m:ss.s</small></th>
 </tr></thead>
-<tbody id="repairs-8k">
+<tbody id="repairs-8k" data-run="fast">
 <tr class="score">
- <th scope="row"><button type="button" aria-expanded="false" aria-controls="repairs-8k-more"><span>8K</span></button></th>
- <td class="prefill"><span class="rate">294.77</span><span class="track" aria-hidden="true"><i style="width:100.00%"></i></span></td>
- <td class="decode"><span class="rate">39.51</span><span class="track" aria-hidden="true"><i style="width:100.00%"></i></span></td>
- <td><span class="duration" data-seconds="27.80" data-clock="0:27.8">0:27.8</span></td>
+ <th scope="row"><button type="button" aria-expanded="false" aria-controls="repairs-8k-more" aria-label="8K repair details"><span>8K<small><time datetime="2026-12-28T01:46:52Z">28 Dec</time></small></span></button></th>
+ <td class="prefill"><span class="rate">293.42</span><span class="track" aria-hidden="true"><i style="width:99.34%"></i></span><small data-base="std" hidden><span class="prior">vs 295.35 </span><span class="loss">−0.7%</span></small><small data-base="archive"><span class="prior">vs 294.77 </span><span class="loss">−0.5%</span></small></td>
+ <td class="decode"><span class="rate">41.51</span><span class="track" aria-hidden="true"><i style="width:100.00%"></i></span><small data-base="std" hidden><span class="prior">vs 39.88 </span><span class="gain">+4.1%</span></small><small data-base="archive"><span class="prior">vs 39.51 </span><span class="gain">+5.1%</span></small></td>
+ <td class="ttft"><span class="duration" data-seconds="27.93" data-clock="0:27.9">0:27.9</span><small data-base="std" hidden><span class="prior">vs <span class="duration" data-seconds="27.75" data-clock="0:27.7">0:27.7</span> </span><span class="loss">−0.7%</span></small><small data-base="archive"><span class="prior">vs <span class="duration" data-seconds="27.80" data-clock="0:27.8">0:27.8</span> </span><span class="loss">−0.5%</span></small></td>
 </tr>
+
 <tr class="more" id="repairs-8k-more" hidden><td colspan="4">
+ <p>Run started <time datetime="2026-12-28T01:46:52Z">28 Dec 2026 at 01:46:52 UTC</time> · Tuned · <code>8fea054</code></p>
+ <dl>
+  <div><dt>Input tokens</dt><dd>8,192</dd></div>
+  <div><dt>Output tokens</dt><dd>357</dd></div>
+  <div><dt>Drafts accepted</dt><dd>313</dd></div>
+  <div><dt>Verify steps</dt><dd>43</dd></div>
+  <div><dt>Tokens / step</dt><dd>8.28</dd></div>
+  <div><dt>Time / step</dt><dd>199.4 ms</dd></div>
+  <div><dt>Total time</dt><dd><span class="duration" data-seconds="36.51" data-clock="0:36.5">0:36.5</span></dd></div>
+  <div><dt>Nsight replay</dt><dd>Matched</dd></div>
+  <div><dt>Output vs original</dt><dd>Same</dd></div>
+  <div><dt>Test cases passed</dt><dd>9,518</dd></div>
+ </dl>
+</td></tr>
+</tbody>
+<tbody id="repairs-8k-std" data-run="std" hidden>
+<tr class="score">
+ <th scope="row"><button type="button" aria-expanded="false" aria-controls="repairs-8k-std-more" aria-label="8K repair details"><span>8K<small><time datetime="2026-12-28T01:42:25Z">28 Dec</time></small></span></button></th>
+ <td class="prefill"><span class="rate">295.35</span><span class="track" aria-hidden="true"><i style="width:100.00%"></i></span><small data-base="fast" hidden><span class="prior">vs 293.42 </span><span class="gain">+0.7%</span></small><small data-base="archive"><span class="prior">vs 294.77 </span><span class="gain">+0.2%</span></small></td>
+ <td class="decode"><span class="rate">39.88</span><span class="track" aria-hidden="true"><i style="width:96.07%"></i></span><small data-base="fast" hidden><span class="prior">vs 41.51 </span><span class="loss">−3.9%</span></small><small data-base="archive"><span class="prior">vs 39.51 </span><span class="gain">+1.0%</span></small></td>
+ <td class="ttft"><span class="duration" data-seconds="27.75" data-clock="0:27.7">0:27.7</span><small data-base="fast" hidden><span class="prior">vs <span class="duration" data-seconds="27.93" data-clock="0:27.9">0:27.9</span> </span><span class="gain">+0.7%</span></small><small data-base="archive"><span class="prior">vs <span class="duration" data-seconds="27.80" data-clock="0:27.8">0:27.8</span> </span><span class="gain">+0.2%</span></small></td>
+</tr>
+
+<tr class="more" id="repairs-8k-std-more" hidden><td colspan="4">
+ <p>Run started <time datetime="2026-12-28T01:42:25Z">28 Dec 2026 at 01:42:25 UTC</time> · Balanced · <code>8fea054</code></p>
+ <dl>
+  <div><dt>Input tokens</dt><dd>8,192</dd></div>
+  <div><dt>Output tokens</dt><dd>357</dd></div>
+  <div><dt>Drafts accepted</dt><dd>313</dd></div>
+  <div><dt>Verify steps</dt><dd>43</dd></div>
+  <div><dt>Tokens / step</dt><dd>8.28</dd></div>
+  <div><dt>Time / step</dt><dd>207.6 ms</dd></div>
+  <div><dt>Total time</dt><dd><span class="duration" data-seconds="36.68" data-clock="0:36.7">0:36.7</span></dd></div>
+  <div><dt>Nsight replay</dt><dd>Matched</dd></div>
+  <div><dt>Output vs original</dt><dd>Same</dd></div>
+  <div><dt>Test cases passed</dt><dd>9,518</dd></div>
+ </dl>
+</td></tr>
+</tbody>
+<tbody id="repairs-8k-archive" data-run="archive" hidden>
+<tr class="score">
+ <th scope="row"><button type="button" aria-expanded="false" aria-controls="repairs-8k-archive-more" aria-label="8K repair details"><span>8K<small><time datetime="2026-12-21T10:25:00Z">21 Dec</time></small></span></button></th>
+ <td class="prefill"><span class="rate">294.77</span><span class="track" aria-hidden="true"><i style="width:99.80%"></i></span><small data-base="fast" hidden><span class="prior">vs 293.42 </span><span class="gain">+0.5%</span></small><small data-base="std" hidden><span class="prior">vs 295.35 </span><span class="loss">−0.2%</span></small></td>
+ <td class="decode"><span class="rate">39.51</span><span class="track" aria-hidden="true"><i style="width:95.16%"></i></span><small data-base="fast" hidden><span class="prior">vs 41.51 </span><span class="loss">−4.8%</span></small><small data-base="std" hidden><span class="prior">vs 39.88 </span><span class="loss">−0.9%</span></small></td>
+ <td class="ttft"><span class="duration" data-seconds="27.80" data-clock="0:27.8">0:27.8</span><small data-base="fast" hidden><span class="prior">vs <span class="duration" data-seconds="27.93" data-clock="0:27.9">0:27.9</span> </span><span class="gain">+0.5%</span></small><small data-base="std" hidden><span class="prior">vs <span class="duration" data-seconds="27.75" data-clock="0:27.7">0:27.7</span> </span><span class="loss">−0.2%</span></small></td>
+</tr>
+
+<tr class="more" id="repairs-8k-archive-more" hidden><td colspan="4">
+ <p>Run started <time datetime="2026-12-21T10:25:00Z">21 Dec 2026 at 10:25:00 UTC</time> · Original Balanced · <code>57389b2</code></p>
  <dl>
   <div><dt>Input tokens</dt><dd>8,192</dd></div>
   <div><dt>Output tokens</dt><dd>357</dd></div>
@@ -119,17 +223,70 @@ nav{justify-content:flex-start;font-size:14px;gap:9px 20px;padding:14px 0;margin
   <div><dt>Tokens / step</dt><dd>8.28</dd></div>
   <div><dt>Time / step</dt><dd>209.6 ms</dd></div>
   <div><dt>Total time</dt><dd><span class="duration" data-seconds="36.82" data-clock="0:36.8">0:36.8</span></dd></div>
+  <div><dt>Nsight replay</dt><dd>Matched</dd></div>
+  <div><dt>Output vs original</dt><dd>Original</dd></div>
+  <div><dt>Test cases passed</dt><dd>9,518</dd></div>
  </dl>
 </td></tr>
 </tbody>
-<tbody id="repairs-32k">
+<tbody id="repairs-32k" data-run="fast">
 <tr class="score">
- <th scope="row"><button type="button" aria-expanded="false" aria-controls="repairs-32k-more"><span>32K</span></button></th>
- <td class="prefill"><span class="rate">241.49</span><span class="track" aria-hidden="true"><i style="width:81.93%"></i></span></td>
- <td class="decode"><span class="rate">35.02</span><span class="track" aria-hidden="true"><i style="width:88.64%"></i></span></td>
- <td><span class="duration" data-seconds="135.71" data-clock="2:15.7">2:15.7</span></td>
+ <th scope="row"><button type="button" aria-expanded="false" aria-controls="repairs-32k-more" aria-label="32K repair details"><span>32K<small><time datetime="2026-12-28T01:50:03Z">28 Dec</time></small></span></button></th>
+ <td class="prefill"><span class="rate">240.42</span><span class="track" aria-hidden="true"><i style="width:81.40%"></i></span><small data-base="std" hidden><span class="prior">vs 241.44 </span><span class="loss">−0.4%</span></small><small data-base="archive"><span class="prior">vs 241.49 </span><span class="loss">−0.4%</span></small></td>
+ <td class="decode"><span class="rate">36.33</span><span class="track" aria-hidden="true"><i style="width:87.51%"></i></span><small data-base="std" hidden><span class="prior">vs 35.25 </span><span class="gain">+3.1%</span></small><small data-base="archive"><span class="prior">vs 35.02 </span><span class="gain">+3.7%</span></small></td>
+ <td class="ttft"><span class="duration" data-seconds="136.32" data-clock="2:16.3">2:16.3</span><small data-base="std" hidden><span class="prior">vs <span class="duration" data-seconds="135.74" data-clock="2:15.7">2:15.7</span> </span><span class="loss">−0.4%</span></small><small data-base="archive"><span class="prior">vs <span class="duration" data-seconds="135.71" data-clock="2:15.7">2:15.7</span> </span><span class="loss">−0.4%</span></small></td>
 </tr>
+
 <tr class="more" id="repairs-32k-more" hidden><td colspan="4">
+ <p>Run started <time datetime="2026-12-28T01:50:03Z">28 Dec 2026 at 01:50:03 UTC</time> · Tuned · <code>8fea054</code></p>
+ <dl>
+  <div><dt>Input tokens</dt><dd>32,768</dd></div>
+  <div><dt>Output tokens</dt><dd>391</dd></div>
+  <div><dt>Drafts accepted</dt><dd>342</dd></div>
+  <div><dt>Verify steps</dt><dd>48</dd></div>
+  <div><dt>Tokens / step</dt><dd>8.12</dd></div>
+  <div><dt>Time / step</dt><dd>223.6 ms</dd></div>
+  <div><dt>Total time</dt><dd><span class="duration" data-seconds="147.06" data-clock="2:27.1">2:27.1</span></dd></div>
+  <div><dt>Nsight replay</dt><dd>Matched</dd></div>
+  <div><dt>Output vs original</dt><dd>Same</dd></div>
+  <div><dt>Test cases passed</dt><dd>7,931</dd></div>
+ </dl>
+</td></tr>
+</tbody>
+<tbody id="repairs-32k-std" data-run="std" hidden>
+<tr class="score">
+ <th scope="row"><button type="button" aria-expanded="false" aria-controls="repairs-32k-std-more" aria-label="32K repair details"><span>32K<small><time datetime="2026-12-28T01:56:55Z">28 Dec</time></small></span></button></th>
+ <td class="prefill"><span class="rate">241.44</span><span class="track" aria-hidden="true"><i style="width:81.75%"></i></span><small data-base="fast" hidden><span class="prior">vs 240.42 </span><span class="gain">+0.4%</span></small><small data-base="archive"><span class="prior">vs 241.49 </span><span class="flat">0.0%</span></small></td>
+ <td class="decode"><span class="rate">35.25</span><span class="track" aria-hidden="true"><i style="width:84.91%"></i></span><small data-base="fast" hidden><span class="prior">vs 36.33 </span><span class="loss">−3.0%</span></small><small data-base="archive"><span class="prior">vs 35.02 </span><span class="gain">+0.7%</span></small></td>
+ <td class="ttft"><span class="duration" data-seconds="135.74" data-clock="2:15.7">2:15.7</span><small data-base="fast" hidden><span class="prior">vs <span class="duration" data-seconds="136.32" data-clock="2:16.3">2:16.3</span> </span><span class="gain">+0.4%</span></small><small data-base="archive"><span class="prior">vs <span class="duration" data-seconds="135.71" data-clock="2:15.7">2:15.7</span> </span><span class="flat">0.0%</span></small></td>
+</tr>
+
+<tr class="more" id="repairs-32k-std-more" hidden><td colspan="4">
+ <p>Run started <time datetime="2026-12-28T01:56:55Z">28 Dec 2026 at 01:56:55 UTC</time> · Balanced · <code>8fea054</code></p>
+ <dl>
+  <div><dt>Input tokens</dt><dd>32,768</dd></div>
+  <div><dt>Output tokens</dt><dd>391</dd></div>
+  <div><dt>Drafts accepted</dt><dd>342</dd></div>
+  <div><dt>Verify steps</dt><dd>48</dd></div>
+  <div><dt>Tokens / step</dt><dd>8.12</dd></div>
+  <div><dt>Time / step</dt><dd>230.5 ms</dd></div>
+  <div><dt>Total time</dt><dd><span class="duration" data-seconds="146.81" data-clock="2:26.8">2:26.8</span></dd></div>
+  <div><dt>Nsight replay</dt><dd>Matched</dd></div>
+  <div><dt>Output vs original</dt><dd>Same</dd></div>
+  <div><dt>Test cases passed</dt><dd>7,931</dd></div>
+ </dl>
+</td></tr>
+</tbody>
+<tbody id="repairs-32k-archive" data-run="archive" hidden>
+<tr class="score">
+ <th scope="row"><button type="button" aria-expanded="false" aria-controls="repairs-32k-archive-more" aria-label="32K repair details"><span>32K<small><time datetime="2026-12-21T12:31:27Z">21 Dec</time></small></span></button></th>
+ <td class="prefill"><span class="rate">241.49</span><span class="track" aria-hidden="true"><i style="width:81.76%"></i></span><small data-base="fast" hidden><span class="prior">vs 240.42 </span><span class="gain">+0.4%</span></small><small data-base="std" hidden><span class="prior">vs 241.44 </span><span class="flat">0.0%</span></small></td>
+ <td class="decode"><span class="rate">35.02</span><span class="track" aria-hidden="true"><i style="width:84.35%"></i></span><small data-base="fast" hidden><span class="prior">vs 36.33 </span><span class="loss">−3.6%</span></small><small data-base="std" hidden><span class="prior">vs 35.25 </span><span class="loss">−0.7%</span></small></td>
+ <td class="ttft"><span class="duration" data-seconds="135.71" data-clock="2:15.7">2:15.7</span><small data-base="fast" hidden><span class="prior">vs <span class="duration" data-seconds="136.32" data-clock="2:16.3">2:16.3</span> </span><span class="gain">+0.4%</span></small><small data-base="std" hidden><span class="prior">vs <span class="duration" data-seconds="135.74" data-clock="2:15.7">2:15.7</span> </span><span class="flat">0.0%</span></small></td>
+</tr>
+
+<tr class="more" id="repairs-32k-archive-more" hidden><td colspan="4">
+ <p>Run started <time datetime="2026-12-21T12:31:27Z">21 Dec 2026 at 12:31:27 UTC</time> · Original Balanced · <code>57389b2</code></p>
  <dl>
   <div><dt>Input tokens</dt><dd>32,768</dd></div>
   <div><dt>Output tokens</dt><dd>391</dd></div>
@@ -138,17 +295,70 @@ nav{justify-content:flex-start;font-size:14px;gap:9px 20px;padding:14px 0;margin
   <div><dt>Tokens / step</dt><dd>8.12</dd></div>
   <div><dt>Time / step</dt><dd>232.0 ms</dd></div>
   <div><dt>Total time</dt><dd><span class="duration" data-seconds="146.86" data-clock="2:26.9">2:26.9</span></dd></div>
+  <div><dt>Nsight replay</dt><dd>Matched</dd></div>
+  <div><dt>Output vs original</dt><dd>Original</dd></div>
+  <div><dt>Test cases passed</dt><dd>7,931</dd></div>
  </dl>
 </td></tr>
 </tbody>
-<tbody id="repairs-64k">
+<tbody id="repairs-64k" data-run="fast">
 <tr class="score">
- <th scope="row"><button type="button" aria-expanded="false" aria-controls="repairs-64k-more"><span>64K</span></button></th>
- <td class="prefill"><span class="rate">201.57</span><span class="track" aria-hidden="true"><i style="width:68.38%"></i></span></td>
- <td class="decode"><span class="rate">30.58</span><span class="track" aria-hidden="true"><i style="width:77.42%"></i></span></td>
- <td><span class="duration" data-seconds="325.17" data-clock="5:25.2">5:25.2</span></td>
+ <th scope="row"><button type="button" aria-expanded="false" aria-controls="repairs-64k-more" aria-label="64K repair details"><span>64K<small><time datetime="2026-12-28T02:31:28Z">28 Dec</time></small></span></button></th>
+ <td class="prefill"><span class="rate">201.20</span><span class="track" aria-hidden="true"><i style="width:68.12%"></i></span><small data-base="std" hidden><span class="prior">vs 200.82 </span><span class="gain">+0.2%</span></small><small data-base="archive"><span class="prior">vs 201.57 </span><span class="loss">−0.2%</span></small></td>
+ <td class="decode"><span class="rate">31.76</span><span class="track" aria-hidden="true"><i style="width:76.50%"></i></span><small data-base="std" hidden><span class="prior">vs 30.39 </span><span class="gain">+4.5%</span></small><small data-base="archive"><span class="prior">vs 30.58 </span><span class="gain">+3.8%</span></small></td>
+ <td class="ttft"><span class="duration" data-seconds="325.77" data-clock="5:25.8">5:25.8</span><small data-base="std" hidden><span class="prior">vs <span class="duration" data-seconds="326.39" data-clock="5:26.4">5:26.4</span> </span><span class="gain">+0.2%</span></small><small data-base="archive"><span class="prior">vs <span class="duration" data-seconds="325.17" data-clock="5:25.2">5:25.2</span> </span><span class="loss">−0.2%</span></small></td>
 </tr>
+
 <tr class="more" id="repairs-64k-more" hidden><td colspan="4">
+ <p>Run started <time datetime="2026-12-28T02:31:28Z">28 Dec 2026 at 02:31:28 UTC</time> · Tuned · <code>8fea054</code></p>
+ <dl>
+  <div><dt>Input tokens</dt><dd>65,536</dd></div>
+  <div><dt>Output tokens</dt><dd>391</dd></div>
+  <div><dt>Drafts accepted</dt><dd>341</dd></div>
+  <div><dt>Verify steps</dt><dd>49</dd></div>
+  <div><dt>Tokens / step</dt><dd>7.96</dd></div>
+  <div><dt>Time / step</dt><dd>250.6 ms</dd></div>
+  <div><dt>Total time</dt><dd><span class="duration" data-seconds="338.07" data-clock="5:38.1">5:38.1</span></dd></div>
+  <div><dt>Nsight replay</dt><dd>Matched</dd></div>
+  <div><dt>Output vs original</dt><dd>Same</dd></div>
+  <div><dt>Test cases passed</dt><dd>9,276</dd></div>
+ </dl>
+</td></tr>
+</tbody>
+<tbody id="repairs-64k-std" data-run="std" hidden>
+<tr class="score">
+ <th scope="row"><button type="button" aria-expanded="false" aria-controls="repairs-64k-std-more" aria-label="64K repair details"><span>64K<small><time datetime="2026-12-28T02:18:09Z">28 Dec</time></small></span></button></th>
+ <td class="prefill"><span class="rate">200.82</span><span class="track" aria-hidden="true"><i style="width:67.99%"></i></span><small data-base="fast" hidden><span class="prior">vs 201.20 </span><span class="loss">−0.2%</span></small><small data-base="archive"><span class="prior">vs 201.57 </span><span class="loss">−0.4%</span></small></td>
+ <td class="decode"><span class="rate">30.39</span><span class="track" aria-hidden="true"><i style="width:73.21%"></i></span><small data-base="fast" hidden><span class="prior">vs 31.76 </span><span class="loss">−4.3%</span></small><small data-base="archive"><span class="prior">vs 30.58 </span><span class="loss">−0.6%</span></small></td>
+ <td class="ttft"><span class="duration" data-seconds="326.39" data-clock="5:26.4">5:26.4</span><small data-base="fast" hidden><span class="prior">vs <span class="duration" data-seconds="325.77" data-clock="5:25.8">5:25.8</span> </span><span class="loss">−0.2%</span></small><small data-base="archive"><span class="prior">vs <span class="duration" data-seconds="325.17" data-clock="5:25.2">5:25.2</span> </span><span class="loss">−0.4%</span></small></td>
+</tr>
+
+<tr class="more" id="repairs-64k-std-more" hidden><td colspan="4">
+ <p>Run started <time datetime="2026-12-28T02:18:09Z">28 Dec 2026 at 02:18:09 UTC</time> · Balanced · <code>8fea054</code></p>
+ <dl>
+  <div><dt>Input tokens</dt><dd>65,536</dd></div>
+  <div><dt>Output tokens</dt><dd>391</dd></div>
+  <div><dt>Drafts accepted</dt><dd>341</dd></div>
+  <div><dt>Verify steps</dt><dd>49</dd></div>
+  <div><dt>Tokens / step</dt><dd>7.96</dd></div>
+  <div><dt>Time / step</dt><dd>261.9 ms</dd></div>
+  <div><dt>Total time</dt><dd><span class="duration" data-seconds="339.24" data-clock="5:39.2">5:39.2</span></dd></div>
+  <div><dt>Nsight replay</dt><dd>Matched</dd></div>
+  <div><dt>Output vs original</dt><dd>Same</dd></div>
+  <div><dt>Test cases passed</dt><dd>9,276</dd></div>
+ </dl>
+</td></tr>
+</tbody>
+<tbody id="repairs-64k-archive" data-run="archive" hidden>
+<tr class="score">
+ <th scope="row"><button type="button" aria-expanded="false" aria-controls="repairs-64k-archive-more" aria-label="64K repair details"><span>64K<small><time datetime="2026-12-21T12:51:42Z">21 Dec</time></small></span></button></th>
+ <td class="prefill"><span class="rate">201.57</span><span class="track" aria-hidden="true"><i style="width:68.25%"></i></span><small data-base="fast" hidden><span class="prior">vs 201.20 </span><span class="gain">+0.2%</span></small><small data-base="std" hidden><span class="prior">vs 200.82 </span><span class="gain">+0.4%</span></small></td>
+ <td class="decode"><span class="rate">30.58</span><span class="track" aria-hidden="true"><i style="width:73.67%"></i></span><small data-base="fast" hidden><span class="prior">vs 31.76 </span><span class="loss">−3.7%</span></small><small data-base="std" hidden><span class="prior">vs 30.39 </span><span class="gain">+0.6%</span></small></td>
+ <td class="ttft"><span class="duration" data-seconds="325.17" data-clock="5:25.2">5:25.2</span><small data-base="fast" hidden><span class="prior">vs <span class="duration" data-seconds="325.77" data-clock="5:25.8">5:25.8</span> </span><span class="gain">+0.2%</span></small><small data-base="std" hidden><span class="prior">vs <span class="duration" data-seconds="326.39" data-clock="5:26.4">5:26.4</span> </span><span class="gain">+0.4%</span></small></td>
+</tr>
+
+<tr class="more" id="repairs-64k-archive-more" hidden><td colspan="4">
+ <p>Run started <time datetime="2026-12-21T12:51:42Z">21 Dec 2026 at 12:51:42 UTC</time> · Original Balanced · <code>57389b2</code></p>
  <dl>
   <div><dt>Input tokens</dt><dd>65,536</dd></div>
   <div><dt>Output tokens</dt><dd>391</dd></div>
@@ -157,17 +367,70 @@ nav{justify-content:flex-start;font-size:14px;gap:9px 20px;padding:14px 0;margin
   <div><dt>Tokens / step</dt><dd>7.96</dd></div>
   <div><dt>Time / step</dt><dd>260.2 ms</dd></div>
   <div><dt>Total time</dt><dd><span class="duration" data-seconds="337.94" data-clock="5:37.9">5:37.9</span></dd></div>
+  <div><dt>Nsight replay</dt><dd>Matched</dd></div>
+  <div><dt>Output vs original</dt><dd>Original</dd></div>
+  <div><dt>Test cases passed</dt><dd>9,276</dd></div>
  </dl>
 </td></tr>
 </tbody>
-<tbody id="repairs-120k">
+<tbody id="repairs-120k" data-run="fast">
 <tr class="score">
- <th scope="row"><button type="button" aria-expanded="false" aria-controls="repairs-120k-more"><span>120K</span></button></th>
- <td class="prefill"><span class="rate">157.26</span><span class="track" aria-hidden="true"><i style="width:53.35%"></i></span></td>
- <td class="decode"><span class="rate">20.01</span><span class="track" aria-hidden="true"><i style="width:50.64%"></i></span></td>
- <td><span class="duration" data-seconds="781.47" data-clock="13:01.5">13:01.5</span></td>
+ <th scope="row"><button type="button" aria-expanded="false" aria-controls="repairs-120k-more" aria-label="120K repair details"><span>120K<small><time datetime="2026-12-28T02:44:49Z">28 Dec</time></small></span></button></th>
+ <td class="prefill"><span class="rate">156.79</span><span class="track" aria-hidden="true"><i style="width:53.09%"></i></span><small data-base="std" hidden><span class="prior">vs 156.14 </span><span class="gain">+0.4%</span></small><small data-base="archive"><span class="prior">vs 157.26 </span><span class="loss">−0.3%</span></small></td>
+ <td class="decode"><span class="rate">20.68</span><span class="track" aria-hidden="true"><i style="width:49.82%"></i></span><small data-base="std" hidden><span class="prior">vs 20.08 </span><span class="gain">+3.0%</span></small><small data-base="archive"><span class="prior">vs 20.01 </span><span class="gain">+3.4%</span></small></td>
+ <td class="ttft"><span class="duration" data-seconds="783.80" data-clock="13:03.8">13:03.8</span><small data-base="std" hidden><span class="prior">vs <span class="duration" data-seconds="787.07" data-clock="13:07.1">13:07.1</span> </span><span class="gain">+0.4%</span></small><small data-base="archive"><span class="prior">vs <span class="duration" data-seconds="781.47" data-clock="13:01.5">13:01.5</span> </span><span class="loss">−0.3%</span></small></td>
 </tr>
+
 <tr class="more" id="repairs-120k-more" hidden><td colspan="4">
+ <p>Run started <time datetime="2026-12-28T02:44:49Z">28 Dec 2026 at 02:44:49 UTC</time> · Tuned · <code>8fea054</code></p>
+ <dl>
+  <div><dt>Input tokens</dt><dd>122,880</dd></div>
+  <div><dt>Output tokens</dt><dd>513</dd></div>
+  <div><dt>Drafts accepted</dt><dd>429</dd></div>
+  <div><dt>Verify steps</dt><dd>83</dd></div>
+  <div><dt>Tokens / step</dt><dd>6.17</dd></div>
+  <div><dt>Time / step</dt><dd>298.2 ms</dd></div>
+  <div><dt>Total time</dt><dd><span class="duration" data-seconds="808.58" data-clock="13:28.6">13:28.6</span></dd></div>
+  <div><dt>Nsight replay</dt><dd>Matched</dd></div>
+  <div><dt>Output vs original</dt><dd>Same</dd></div>
+  <div><dt>Test cases passed</dt><dd>8,811</dd></div>
+ </dl>
+</td></tr>
+</tbody>
+<tbody id="repairs-120k-std" data-run="std" hidden>
+<tr class="score">
+ <th scope="row"><button type="button" aria-expanded="false" aria-controls="repairs-120k-std-more" aria-label="120K repair details"><span>120K<small><time datetime="2026-12-28T03:13:56Z">28 Dec</time></small></span></button></th>
+ <td class="prefill"><span class="rate">156.14</span><span class="track" aria-hidden="true"><i style="width:52.86%"></i></span><small data-base="fast" hidden><span class="prior">vs 156.79 </span><span class="loss">−0.4%</span></small><small data-base="archive"><span class="prior">vs 157.26 </span><span class="loss">−0.7%</span></small></td>
+ <td class="decode"><span class="rate">20.08</span><span class="track" aria-hidden="true"><i style="width:48.38%"></i></span><small data-base="fast" hidden><span class="prior">vs 20.68 </span><span class="loss">−2.9%</span></small><small data-base="archive"><span class="prior">vs 20.01 </span><span class="gain">+0.4%</span></small></td>
+ <td class="ttft"><span class="duration" data-seconds="787.07" data-clock="13:07.1">13:07.1</span><small data-base="fast" hidden><span class="prior">vs <span class="duration" data-seconds="783.80" data-clock="13:03.8">13:03.8</span> </span><span class="loss">−0.4%</span></small><small data-base="archive"><span class="prior">vs <span class="duration" data-seconds="781.47" data-clock="13:01.5">13:01.5</span> </span><span class="loss">−0.7%</span></small></td>
+</tr>
+
+<tr class="more" id="repairs-120k-std-more" hidden><td colspan="4">
+ <p>Run started <time datetime="2026-12-28T03:13:56Z">28 Dec 2026 at 03:13:56 UTC</time> · Balanced · <code>8fea054</code></p>
+ <dl>
+  <div><dt>Input tokens</dt><dd>122,880</dd></div>
+  <div><dt>Output tokens</dt><dd>513</dd></div>
+  <div><dt>Drafts accepted</dt><dd>429</dd></div>
+  <div><dt>Verify steps</dt><dd>83</dd></div>
+  <div><dt>Tokens / step</dt><dd>6.17</dd></div>
+  <div><dt>Time / step</dt><dd>307.1 ms</dd></div>
+  <div><dt>Total time</dt><dd><span class="duration" data-seconds="812.58" data-clock="13:32.6">13:32.6</span></dd></div>
+  <div><dt>Nsight replay</dt><dd>Matched</dd></div>
+  <div><dt>Output vs original</dt><dd>Same</dd></div>
+  <div><dt>Test cases passed</dt><dd>8,811</dd></div>
+ </dl>
+</td></tr>
+</tbody>
+<tbody id="repairs-120k-archive" data-run="archive" hidden>
+<tr class="score">
+ <th scope="row"><button type="button" aria-expanded="false" aria-controls="repairs-120k-archive-more" aria-label="120K repair details"><span>120K<small><time datetime="2026-12-21T13:31:07Z">21 Dec</time></small></span></button></th>
+ <td class="prefill"><span class="rate">157.26</span><span class="track" aria-hidden="true"><i style="width:53.24%"></i></span><small data-base="fast" hidden><span class="prior">vs 156.79 </span><span class="gain">+0.3%</span></small><small data-base="std" hidden><span class="prior">vs 156.14 </span><span class="gain">+0.7%</span></small></td>
+ <td class="decode"><span class="rate">20.01</span><span class="track" aria-hidden="true"><i style="width:48.20%"></i></span><small data-base="fast" hidden><span class="prior">vs 20.68 </span><span class="loss">−3.3%</span></small><small data-base="std" hidden><span class="prior">vs 20.08 </span><span class="loss">−0.4%</span></small></td>
+ <td class="ttft"><span class="duration" data-seconds="781.47" data-clock="13:01.5">13:01.5</span><small data-base="fast" hidden><span class="prior">vs <span class="duration" data-seconds="783.80" data-clock="13:03.8">13:03.8</span> </span><span class="gain">+0.3%</span></small><small data-base="std" hidden><span class="prior">vs <span class="duration" data-seconds="787.07" data-clock="13:07.1">13:07.1</span> </span><span class="gain">+0.7%</span></small></td>
+</tr>
+
+<tr class="more" id="repairs-120k-archive-more" hidden><td colspan="4">
+ <p>Run started <time datetime="2026-12-21T13:31:07Z">21 Dec 2026 at 13:31:07 UTC</time> · Original Balanced · <code>57389b2</code></p>
  <dl>
   <div><dt>Input tokens</dt><dd>122,880</dd></div>
   <div><dt>Output tokens</dt><dd>513</dd></div>
@@ -176,6 +439,9 @@ nav{justify-content:flex-start;font-size:14px;gap:9px 20px;padding:14px 0;margin
   <div><dt>Tokens / step</dt><dd>6.17</dd></div>
   <div><dt>Time / step</dt><dd>308.3 ms</dd></div>
   <div><dt>Total time</dt><dd><span class="duration" data-seconds="807.08" data-clock="13:27.1">13:27.1</span></dd></div>
+  <div><dt>Nsight replay</dt><dd>Matched</dd></div>
+  <div><dt>Output vs original</dt><dd>Original</dd></div>
+  <div><dt>Test cases passed</dt><dd>8,811</dd></div>
  </dl>
 </td></tr>
 </tbody>
@@ -184,7 +450,7 @@ nav{justify-content:flex-start;font-size:14px;gap:9px 20px;padding:14px 0;margin
 <section aria-labelledby="capped">
  <div class="intro">
   <h2 id="capped">256-token generation samples</h2>
-  <p>These prompts used a different coding task. Both runs stopped before the final answer. Draft acceptance varies with the task and the part of the answer being generated.</p>
+  <p>These requests used a different coding task and stopped at 256 tokens. The two 32K rows measure different prompts and portions of the answer.</p>
  </div>
  <table aria-labelledby="capped">
 <colgroup><col class="input"><col class="speed"><col class="speed"><col class="time"></colgroup>
@@ -194,14 +460,64 @@ nav{justify-content:flex-start;font-size:14px;gap:9px 20px;padding:14px 0;margin
  <th scope="col" class="decode"><span class="wide">Speculative </span><span class="narrow">Spec </span>decode<small>tok/s</small></th>
  <th scope="col"><abbr title="Time to first token">TTFT</abbr><small class="unit">m:ss.s</small></th>
 </tr></thead>
-<tbody id="capped-32k">
+<tbody id="capped-32k" data-run="fast">
 <tr class="score">
- <th scope="row"><button type="button" aria-expanded="false" aria-controls="capped-32k-more"><span>32K</span></button></th>
- <td class="prefill"><span class="rate">241.55</span><span class="track" aria-hidden="true"><i style="width:81.95%"></i></span></td>
- <td class="decode"><span class="rate">19.23</span><span class="track" aria-hidden="true"><i style="width:48.68%"></i></span></td>
- <td><span class="duration" data-seconds="135.68" data-clock="2:15.7">2:15.7</span></td>
+ <th scope="row"><button type="button" aria-expanded="false" aria-controls="capped-32k-more" aria-label="32K sample details"><span>32K<small><time datetime="2026-12-28T02:10:48Z">28 Dec</time></small></span></button></th>
+ <td class="prefill"><span class="rate">240.69</span><span class="track" aria-hidden="true"><i style="width:81.49%"></i></span><small data-base="std" hidden><span class="prior">vs 241.72 </span><span class="loss">−0.4%</span></small><small data-base="archive"><span class="prior">vs 241.55 </span><span class="loss">−0.4%</span></small></td>
+ <td class="decode"><span class="rate">20.84</span><span class="track" aria-hidden="true"><i style="width:50.19%"></i></span><small data-base="std" hidden><span class="prior">vs 19.06 </span><span class="gain">+9.3%</span></small><small data-base="archive"><span class="prior">vs 19.23 </span><span class="gain">+8.3%</span></small></td>
+ <td class="ttft"><span class="duration" data-seconds="136.16" data-clock="2:16.2">2:16.2</span><small data-base="std" hidden><span class="prior">vs <span class="duration" data-seconds="135.59" data-clock="2:15.6">2:15.6</span> </span><span class="loss">−0.4%</span></small><small data-base="archive"><span class="prior">vs <span class="duration" data-seconds="135.68" data-clock="2:15.7">2:15.7</span> </span><span class="loss">−0.4%</span></small></td>
 </tr>
+<tr class="difference"><td colspan="4"><strong>Tuned 32K</strong> · Token 251 is the first to differ from the original. 250 initial tokens match. Verification took 55 steps, compared with 56 originally.</td></tr>
 <tr class="more" id="capped-32k-more" hidden><td colspan="4">
+ <p>Run started <time datetime="2026-12-28T02:10:48Z">28 Dec 2026 at 02:10:48 UTC</time> · Tuned · <code>8fea054</code></p>
+ <dl>
+  <div><dt>Input tokens</dt><dd>32,768</dd></div>
+  <div><dt>Output tokens</dt><dd>256</dd></div>
+  <div><dt>Drafts accepted</dt><dd>200</dd></div>
+  <div><dt>Verify steps</dt><dd>55</dd></div>
+  <div><dt>Tokens / step</dt><dd>4.64</dd></div>
+  <div><dt>Time / step</dt><dd>222.5 ms</dd></div>
+  <div><dt>Total time</dt><dd><span class="duration" data-seconds="148.41" data-clock="2:28.4">2:28.4</span></dd></div>
+  <div><dt>Nsight replay</dt><dd>Matched</dd></div>
+  <div><dt>Output vs original</dt><dd>Different</dd></div>
+  <div><dt>Stop reason</dt><dd>Token limit</dd></div>
+ </dl>
+</td></tr>
+</tbody>
+<tbody id="capped-32k-std" data-run="std" hidden>
+<tr class="score">
+ <th scope="row"><button type="button" aria-expanded="false" aria-controls="capped-32k-std-more" aria-label="32K sample details"><span>32K<small><time datetime="2026-12-28T02:03:50Z">28 Dec</time></small></span></button></th>
+ <td class="prefill"><span class="rate">241.72</span><span class="track" aria-hidden="true"><i style="width:81.84%"></i></span><small data-base="fast" hidden><span class="prior">vs 240.69 </span><span class="gain">+0.4%</span></small><small data-base="archive"><span class="prior">vs 241.55 </span><span class="gain">+0.1%</span></small></td>
+ <td class="decode"><span class="rate">19.06</span><span class="track" aria-hidden="true"><i style="width:45.92%"></i></span><small data-base="fast" hidden><span class="prior">vs 20.84 </span><span class="loss">−8.5%</span></small><small data-base="archive"><span class="prior">vs 19.23 </span><span class="loss">−0.9%</span></small></td>
+ <td class="ttft"><span class="duration" data-seconds="135.59" data-clock="2:15.6">2:15.6</span><small data-base="fast" hidden><span class="prior">vs <span class="duration" data-seconds="136.16" data-clock="2:16.2">2:16.2</span> </span><span class="gain">+0.4%</span></small><small data-base="archive"><span class="prior">vs <span class="duration" data-seconds="135.68" data-clock="2:15.7">2:15.7</span> </span><span class="gain">+0.1%</span></small></td>
+</tr>
+<tr class="difference" data-base="fast" hidden><td colspan="4"><strong>Tuned 32K</strong> · Token 251 is the first to differ from the original. 250 initial tokens match. Verification took 55 steps, compared with 56 originally.</td></tr>
+<tr class="more" id="capped-32k-std-more" hidden><td colspan="4">
+ <p>Run started <time datetime="2026-12-28T02:03:50Z">28 Dec 2026 at 02:03:50 UTC</time> · Balanced · <code>8fea054</code></p>
+ <dl>
+  <div><dt>Input tokens</dt><dd>32,768</dd></div>
+  <div><dt>Output tokens</dt><dd>256</dd></div>
+  <div><dt>Drafts accepted</dt><dd>199</dd></div>
+  <div><dt>Verify steps</dt><dd>56</dd></div>
+  <div><dt>Tokens / step</dt><dd>4.55</dd></div>
+  <div><dt>Time / step</dt><dd>238.8 ms</dd></div>
+  <div><dt>Total time</dt><dd><span class="duration" data-seconds="148.97" data-clock="2:29.0">2:29.0</span></dd></div>
+  <div><dt>Nsight replay</dt><dd>Matched</dd></div>
+  <div><dt>Output vs original</dt><dd>Same</dd></div>
+  <div><dt>Stop reason</dt><dd>Token limit</dd></div>
+ </dl>
+</td></tr>
+</tbody>
+<tbody id="capped-32k-archive" data-run="archive" hidden>
+<tr class="score">
+ <th scope="row"><button type="button" aria-expanded="false" aria-controls="capped-32k-archive-more" aria-label="32K sample details"><span>32K<small><time datetime="2026-12-21T10:35:40Z">21 Dec</time></small></span></button></th>
+ <td class="prefill"><span class="rate">241.55</span><span class="track" aria-hidden="true"><i style="width:81.78%"></i></span><small data-base="fast" hidden><span class="prior">vs 240.69 </span><span class="gain">+0.4%</span></small><small data-base="std" hidden><span class="prior">vs 241.72 </span><span class="loss">−0.1%</span></small></td>
+ <td class="decode"><span class="rate">19.23</span><span class="track" aria-hidden="true"><i style="width:46.32%"></i></span><small data-base="fast" hidden><span class="prior">vs 20.84 </span><span class="loss">−7.7%</span></small><small data-base="std" hidden><span class="prior">vs 19.06 </span><span class="gain">+0.9%</span></small></td>
+ <td class="ttft"><span class="duration" data-seconds="135.68" data-clock="2:15.7">2:15.7</span><small data-base="fast" hidden><span class="prior">vs <span class="duration" data-seconds="136.16" data-clock="2:16.2">2:16.2</span> </span><span class="gain">+0.4%</span></small><small data-base="std" hidden><span class="prior">vs <span class="duration" data-seconds="135.59" data-clock="2:15.6">2:15.6</span> </span><span class="loss">−0.1%</span></small></td>
+</tr>
+<tr class="difference" data-base="fast" hidden><td colspan="4"><strong>Tuned 32K</strong> · Token 251 is the first to differ from the original. 250 initial tokens match. Verification took 55 steps, compared with 56 originally.</td></tr>
+<tr class="more" id="capped-32k-archive-more" hidden><td colspan="4">
+ <p>Run started <time datetime="2026-12-21T10:35:40Z">21 Dec 2026 at 10:35:40 UTC</time> · Original Balanced · <code>57389b2</code></p>
  <dl>
   <div><dt>Input tokens</dt><dd>32,768</dd></div>
   <div><dt>Output tokens</dt><dd>256</dd></div>
@@ -210,17 +526,70 @@ nav{justify-content:flex-start;font-size:14px;gap:9px 20px;padding:14px 0;margin
   <div><dt>Tokens / step</dt><dd>4.55</dd></div>
   <div><dt>Time / step</dt><dd>236.8 ms</dd></div>
   <div><dt>Total time</dt><dd><span class="duration" data-seconds="148.95" data-clock="2:29.0">2:29.0</span></dd></div>
+  <div><dt>Nsight replay</dt><dd>Matched</dd></div>
+  <div><dt>Output vs original</dt><dd>Original</dd></div>
+  <div><dt>Stop reason</dt><dd>Token limit</dd></div>
  </dl>
 </td></tr>
 </tbody>
-<tbody id="capped-128k">
+<tbody id="capped-128k" data-run="fast">
 <tr class="score">
- <th scope="row"><button type="button" aria-expanded="false" aria-controls="capped-128k-more"><span>128K</span></button></th>
- <td class="prefill"><span class="rate">152.31</span><span class="track" aria-hidden="true"><i style="width:51.67%"></i></span></td>
- <td class="decode"><span class="rate">12.70</span><span class="track" aria-hidden="true"><i style="width:32.14%"></i></span></td>
- <td><span class="duration" data-seconds="860.66" data-clock="14:20.7">14:20.7</span></td>
+ <th scope="row"><button type="button" aria-expanded="false" aria-controls="capped-128k-more" aria-label="128K sample details"><span>128K<small><time datetime="2026-12-28T04:14:47Z">28 Dec</time></small></span></button></th>
+ <td class="prefill"><span class="rate">152.09</span><span class="track" aria-hidden="true"><i style="width:51.49%"></i></span><small data-base="std" hidden><span class="prior">vs 151.52 </span><span class="gain">+0.4%</span></small><small data-base="archive"><span class="prior">vs 152.31 </span><span class="loss">−0.1%</span></small></td>
+ <td class="decode"><span class="rate">13.54</span><span class="track" aria-hidden="true"><i style="width:32.60%"></i></span><small data-base="std" hidden><span class="prior">vs 12.67 </span><span class="gain">+6.8%</span></small><small data-base="archive"><span class="prior">vs 12.70 </span><span class="gain">+6.6%</span></small></td>
+ <td class="ttft"><span class="duration" data-seconds="861.91" data-clock="14:21.9">14:21.9</span><small data-base="std" hidden><span class="prior">vs <span class="duration" data-seconds="865.14" data-clock="14:25.1">14:25.1</span> </span><span class="gain">+0.4%</span></small><small data-base="archive"><span class="prior">vs <span class="duration" data-seconds="860.66" data-clock="14:20.7">14:20.7</span> </span><span class="loss">−0.1%</span></small></td>
 </tr>
+
 <tr class="more" id="capped-128k-more" hidden><td colspan="4">
+ <p>Run started <time datetime="2026-12-28T04:14:47Z">28 Dec 2026 at 04:14:47 UTC</time> · Tuned · <code>8fea054</code></p>
+ <dl>
+  <div><dt>Input tokens</dt><dd>131,072</dd></div>
+  <div><dt>Output tokens</dt><dd>256</dd></div>
+  <div><dt>Drafts accepted</dt><dd>193</dd></div>
+  <div><dt>Verify steps</dt><dd>62</dd></div>
+  <div><dt>Tokens / step</dt><dd>4.11</dd></div>
+  <div><dt>Time / step</dt><dd>303.9 ms</dd></div>
+  <div><dt>Total time</dt><dd><span class="duration" data-seconds="880.77" data-clock="14:40.8">14:40.8</span></dd></div>
+  <div><dt>Nsight replay</dt><dd>Matched</dd></div>
+  <div><dt>Output vs original</dt><dd>Same</dd></div>
+  <div><dt>Stop reason</dt><dd>Token limit</dd></div>
+ </dl>
+</td></tr>
+</tbody>
+<tbody id="capped-128k-std" data-run="std" hidden>
+<tr class="score">
+ <th scope="row"><button type="button" aria-expanded="false" aria-controls="capped-128k-std-more" aria-label="128K sample details"><span>128K<small><time datetime="2026-12-28T03:43:08Z">28 Dec</time></small></span></button></th>
+ <td class="prefill"><span class="rate">151.52</span><span class="track" aria-hidden="true"><i style="width:51.30%"></i></span><small data-base="fast" hidden><span class="prior">vs 152.09 </span><span class="loss">−0.4%</span></small><small data-base="archive"><span class="prior">vs 152.31 </span><span class="loss">−0.5%</span></small></td>
+ <td class="decode"><span class="rate">12.67</span><span class="track" aria-hidden="true"><i style="width:30.51%"></i></span><small data-base="fast" hidden><span class="prior">vs 13.54 </span><span class="loss">−6.4%</span></small><small data-base="archive"><span class="prior">vs 12.70 </span><span class="loss">−0.2%</span></small></td>
+ <td class="ttft"><span class="duration" data-seconds="865.14" data-clock="14:25.1">14:25.1</span><small data-base="fast" hidden><span class="prior">vs <span class="duration" data-seconds="861.91" data-clock="14:21.9">14:21.9</span> </span><span class="loss">−0.4%</span></small><small data-base="archive"><span class="prior">vs <span class="duration" data-seconds="860.66" data-clock="14:20.7">14:20.7</span> </span><span class="loss">−0.5%</span></small></td>
+</tr>
+
+<tr class="more" id="capped-128k-std-more" hidden><td colspan="4">
+ <p>Run started <time datetime="2026-12-28T03:43:08Z">28 Dec 2026 at 03:43:08 UTC</time> · Balanced · <code>8fea054</code></p>
+ <dl>
+  <div><dt>Input tokens</dt><dd>131,072</dd></div>
+  <div><dt>Output tokens</dt><dd>256</dd></div>
+  <div><dt>Drafts accepted</dt><dd>191</dd></div>
+  <div><dt>Verify steps</dt><dd>64</dd></div>
+  <div><dt>Tokens / step</dt><dd>3.98</dd></div>
+  <div><dt>Time / step</dt><dd>314.5 ms</dd></div>
+  <div><dt>Total time</dt><dd><span class="duration" data-seconds="885.29" data-clock="14:45.3">14:45.3</span></dd></div>
+  <div><dt>Nsight replay</dt><dd>Matched</dd></div>
+  <div><dt>Output vs original</dt><dd>Same</dd></div>
+  <div><dt>Stop reason</dt><dd>Token limit</dd></div>
+ </dl>
+</td></tr>
+</tbody>
+<tbody id="capped-128k-archive" data-run="archive" hidden>
+<tr class="score">
+ <th scope="row"><button type="button" aria-expanded="false" aria-controls="capped-128k-archive-more" aria-label="128K sample details"><span>128K<small><time datetime="2026-12-21T10:56:00Z">21 Dec</time></small></span></button></th>
+ <td class="prefill"><span class="rate">152.31</span><span class="track" aria-hidden="true"><i style="width:51.57%"></i></span><small data-base="fast" hidden><span class="prior">vs 152.09 </span><span class="gain">+0.1%</span></small><small data-base="std" hidden><span class="prior">vs 151.52 </span><span class="gain">+0.5%</span></small></td>
+ <td class="decode"><span class="rate">12.70</span><span class="track" aria-hidden="true"><i style="width:30.59%"></i></span><small data-base="fast" hidden><span class="prior">vs 13.54 </span><span class="loss">−6.2%</span></small><small data-base="std" hidden><span class="prior">vs 12.67 </span><span class="gain">+0.2%</span></small></td>
+ <td class="ttft"><span class="duration" data-seconds="860.66" data-clock="14:20.7">14:20.7</span><small data-base="fast" hidden><span class="prior">vs <span class="duration" data-seconds="861.91" data-clock="14:21.9">14:21.9</span> </span><span class="gain">+0.1%</span></small><small data-base="std" hidden><span class="prior">vs <span class="duration" data-seconds="865.14" data-clock="14:25.1">14:25.1</span> </span><span class="gain">+0.5%</span></small></td>
+</tr>
+
+<tr class="more" id="capped-128k-archive-more" hidden><td colspan="4">
+ <p>Run started <time datetime="2026-12-21T10:56:00Z">21 Dec 2026 at 10:56:00 UTC</time> · Original Balanced · <code>57389b2</code></p>
  <dl>
   <div><dt>Input tokens</dt><dd>131,072</dd></div>
   <div><dt>Output tokens</dt><dd>256</dd></div>
@@ -229,44 +598,93 @@ nav{justify-content:flex-start;font-size:14px;gap:9px 20px;padding:14px 0;margin
   <div><dt>Tokens / step</dt><dd>3.98</dd></div>
   <div><dt>Time / step</dt><dd>313.8 ms</dd></div>
   <div><dt>Total time</dt><dd><span class="duration" data-seconds="880.78" data-clock="14:40.8">14:40.8</span></dd></div>
+  <div><dt>Nsight replay</dt><dd>Matched</dd></div>
+  <div><dt>Output vs original</dt><dd>Original</dd></div>
+  <div><dt>Stop reason</dt><dd>Token limit</dd></div>
  </dl>
 </td></tr>
 </tbody>
 </table>
 </section>
 <footer>
- <p><strong>Time to first token (TTFT)</strong> starts when the local client sends an uncached prompt to the warm server and ends when it receives the first generated token. Model loading and DLA setup are excluded.</p>
- <p>Prefill covers the entire input. Decode counts generated tokens after the first, including reasoning. Each throughput column has its own scale, shared across both tables. 1K means 1,024 tokens.</p>
- <p>One timed request per row, with a separate Nsight replay that reproduced the output. The tests used a 28-layer DLA expansion bank, 2,048-token batches and 12 DFlash2 leaves.</p>
+ <p><strong>Time to first token (TTFT)</strong> starts when the local client sends the prompt and ends when it receives the first generated token. Model loading, DLA setup and warmup are excluded.</p>
+ <p><strong>Prefill</strong> covers the entire input. <strong>Speculative decode</strong> counts tokens after the first, including reasoning. Each rate has its own scale across all runs. 1K means 1,024 tokens.</p>
+ <p>Each row comes from one timed request. A separate Nsight Systems replay reproduced its output. Small differences may reflect run-to-run variation.</p>
+ <details>
+  <summary>Run settings and comparison method</summary>
+  <p>All runs used the same input tokens, Q4_K model and draft weights, FP16 KV cache, 131,584-token context, 2,048-token batches and 28 DLA expansion layers. Each used greedy sampling with up to 12 DFlash2 leaves.</p>
+  <p><strong>Original Balanced</strong> used build <code>57389b2</code>. <strong>Balanced</strong> applies those same settings to build <code>8fea054</code>. <strong>Tuned</strong> uses the same newer build with queued DLA work, buffered inputs, draft graph reuse, grouped convolution, streamed weight reads, fused normalization, a full verification tree near the output limit and packed coefficients for paired projections.</p>
+  <p>These greedy runs skip CPU top-k sampling. The <a href="glimmer_coding_turn.html">cached coding turn</a> has a different workload. Draft acceptance and the number of verification steps can change even when the reply is identical.</p>
+  <p>Percentages use the comparison value as the denominator. Throughput changes measure the rise in tokens per second. TTFT changes measure the time saved. All dates are UTC.</p>
+ </details>
  <nav aria-label="Evidence">
+  <a href="glimmer_scorecard.csv" download>Download all runs (CSV)</a>
   <a href="cache_depth.html#quality">Repair checks</a>
-  <a href="cache_depth.html#repeat">FP16 vs INT4</a>
-  <a href="cache_repairs.csv" download>Repairs CSV</a>
-  <a href="cache_release.csv" download>Release CSV</a>
-  <a href="https://github.com/danhansen/llama.cpp/tree/57389b22007032c8794335889b74c6cb03fa12ea/benches/xavier">Tested build ↗</a>
+  <a href="cache_repairs.csv" download>Original repairs CSV</a>
+  <a href="cache_release.csv" download>Original release CSV</a>
+  <a href="https://github.com/danhansen/llama.cpp/tree/57389b22007032c8794335889b74c6cb03fa12ea/benches/xavier">Original build ↗</a>
  </nav>
 </footer>
 </main>
 <script>
 "use strict";
+const run = document.getElementById("run");
+const compare = document.getElementById("compare");
+const choices = new Set([...run.options].map(o => o.value));
+const params = new URLSearchParams(location.search);
+let active = "fast";
+let unit = params.get("time") === "seconds" ? "seconds" : "clock";
+const openRows = new Set();
+if (choices.has(params.get("run"))) run.value = params.get("run");
+if (choices.has(params.get("vs")) || params.get("vs") === "none") compare.value = params.get("vs");
+
+function setExpanded(row, open) {
+  const button = row.querySelector("button");
+  document.getElementById(button.getAttribute("aria-controls")).hidden = !open;
+  button.setAttribute("aria-expanded", String(open));
+}
+
+function refresh(save) {
+  if (run.value === compare.value) {
+    compare.value = active !== run.value ? active : "none";
+  }
+  active = run.value;
+  for (const option of compare.options) option.disabled = option.value === active;
+  for (const element of document.querySelectorAll("[data-run]")) element.hidden = element.dataset.run !== active;
+  for (const element of document.querySelectorAll("[data-base]")) element.hidden = element.dataset.base !== compare.value;
+  document.getElementById("legend").hidden = compare.value === "none";
+  document.getElementById("print-run").textContent = run.selectedOptions[0].text +
+    (compare.value === "none" ? "" : " vs " + compare.selectedOptions[0].text);
+  for (const el of document.querySelectorAll(".switch button")) el.setAttribute("aria-pressed", String(el.dataset.unit === unit));
+  for (const el of document.querySelectorAll(".duration")) el.textContent = el.dataset[unit];
+  for (const el of document.querySelectorAll(".unit")) el.textContent = unit === "clock" ? "m:ss.s" : "seconds";
+  for (const row of document.querySelectorAll("tbody:not([hidden]) .score")) {
+    setExpanded(row, openRows.has(row.querySelector("button").getAttribute("aria-label")));
+  }
+  if (save && location.protocol !== "file:") {
+    const url = new URL(location.href);
+    url.searchParams.set("run", active);
+    url.searchParams.set("vs", compare.value);
+    url.searchParams.set("time", unit);
+    history.replaceState(null, "", url);
+  }
+}
 for (const button of document.querySelectorAll(".switch button")) {
   button.addEventListener("click", () => {
-    const unit = button.dataset.unit;
-    for (const option of document.querySelectorAll(".switch button")) {
-      option.setAttribute("aria-pressed", String(option === button));
-    }
-    for (const node of document.querySelectorAll(".duration")) node.textContent = node.dataset[unit];
-    for (const node of document.querySelectorAll(".unit")) node.textContent = unit === "clock" ? "m:ss.s" : "seconds";
+    unit = button.dataset.unit;
+    refresh(true);
   });
 }
+for (const el of [run, compare]) el.addEventListener("change", () => refresh(true));
 for (const row of document.querySelectorAll(".score")) {
-  const button = row.querySelector("button");
-  const detail = document.getElementById(button.getAttribute("aria-controls"));
   row.addEventListener("click", () => {
-    detail.hidden = !detail.hidden;
-    button.setAttribute("aria-expanded", String(!detail.hidden));
+    const label = row.querySelector("button").getAttribute("aria-label");
+    if (openRows.has(label)) openRows.delete(label);
+    else openRows.add(label);
+    setExpanded(row, openRows.has(label));
   });
 }
+refresh(false);
 </script>
 </body>
 </html>
