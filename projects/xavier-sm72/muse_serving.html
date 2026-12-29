@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="en">
+<head><meta name="robots" content="noindex,nofollow,noarchive"><meta name="referrer" content="no-referrer">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Muse serving · AGX Xavier</title>
+<style>
+:root{color-scheme:light;--paper:#faf9f5;--ink:#152f39;--dim:#49616a;--rule:#cbd6d3;--first:#007265;--rest:#db8b35;--surface:white;--tint:#ecf3ef;--button:white}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--paper:#0d1b22;--ink:#f0f5ee;--dim:#b3c5ca;--rule:#38505a;--first:#56c4ae;--rest:#eba151;--surface:#142830;--tint:#162e37;--button:#0d1b22}}
+*{box-sizing:border-box}
+body{margin:0 auto;padding:clamp(16px,4vw,48px);max-width:1110px;font:16px/1.5 system-ui,sans-serif;background:var(--paper);color:var(--ink);font-variant-numeric:tabular-nums}
+p{color:var(--dim);margin:.45em 0}
+header{border-top:4px solid var(--ink);padding-top:22px}
+h1,h2,h3{margin:0;line-height:1.14;letter-spacing:-.035em}
+h1{font-size:clamp(34px,5.4vw,58px)}h2{font-size:clamp(24px,3.5vw,34px)}h3{font-size:clamp(21px,2.65vw,28px)}
+.kicker{font:600 12px/1.5 ui-monospace,monospace;color:var(--first);text-transform:uppercase;letter-spacing:.07em;margin:0 0 7px}
+.facts,.head,.notes,.totals,.legend{display:flex;align-items:center;justify-content:space-between;gap:8px 16px;flex-wrap:wrap}
+.facts,.legend{justify-content:start;color:var(--dim);font-size:14px}
+.facts{padding:12px 0;border-block:1px solid var(--rule);margin:20px 0}
+section{margin:30px 0}
+.grid,.gains{display:grid;gap:18px}
+.grid{grid-template-columns:repeat(2,minmax(0,1fr));margin-top:18px}
+.sample,.detail{padding:clamp(16px,2.5vw,28px);background:var(--surface);border:1px solid var(--rule);border-radius:12px}
+.sample p:not(.kicker),.rates,.notes,small,td,th{font-size:14px}.notes,small{color:var(--dim)}
+.track{margin:20px 0 12px}.totals strong:last-child{font-size:22px;letter-spacing:-.03em}
+.bar{display:flex;height:21px;border-radius:4px;background:var(--tint);overflow:hidden;margin:6px 0}
+.bar span:first-child,.legend i{background:var(--first)}
+.bar span+span,.legend span+span i{background:var(--rest)}
+.legend i{display:inline-block;width:12px;height:12px;vertical-align:-1px;margin-right:7px;border-radius:2px}
+.rates{margin-top:8px;font-weight:600}
+.detail{margin:14px auto}
+.gains{grid-template-columns:repeat(3,minmax(0,1fr));background:var(--tint);padding:15px;margin:17px 0;border-radius:8px;color:var(--dim);font-size:14px}
+.gains b{display:block;font-size:clamp(22px,3.7vw,36px);letter-spacing:-.04em;color:var(--first);line-height:1.2}
+button,summary{color:var(--ink);font-weight:650;cursor:pointer}
+button{font:600 15px system-ui;background:transparent;border:1px solid var(--rule);padding:11px 16px;border-radius:6px}
+button[aria-pressed=true]{background:var(--ink);color:var(--button);border-color:var(--ink)}
+button:focus-visible,summary:focus-visible,a:focus-visible{outline:3px solid var(--rest);outline-offset:3px}
+summary{padding:10px 0}.tablewrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;text-align:right;white-space:nowrap}
+th,td{padding:.6em;border-bottom:1px solid var(--rule)}th:nth-child(2),td:nth-child(2){text-align:left}
+footer{border-top:1px solid var(--rule);padding-top:14px;color:var(--dim);font-size:14px}
+a{color:var(--first);font-weight:650}
+@media(max-width:740px){.grid{grid-template-columns:1fr}.head{gap:16px}.gains{gap:12px;font-size:13px}.gains b{font-size:21px}}
+@media(max-width:510px){.gains{display:block}.gains div{display:flex;align-items:center;justify-content:space-between;gap:10px}.gains div+div{margin-top:8px}.gains b{font-size:19px}.notes,.rates{font-size:13px}.notes{gap:3px 10px}button{padding:11px 14px}.totals strong:last-child{font-size:20px}}
+@media print{.buttons{display:none}.detail[hidden]{display:block}article{break-inside:avoid}.bar{print-color-adjust:exact}}
+</style>
+</head>
+<body>
+<nav style="margin-bottom:16px"><a href="index.html#charts">← All charts</a></nav>
+<header><p class="kicker">AGX Xavier · Glimmer 1.5 · KitE server release</p>
+<h1>Muse serving scorecard</h1>
+<p>2026-12-29 &nbsp;·&nbsp; Build <code>ef5538927136</code></p>
+<div class="facts"><b>128K context</b><span>FP16 KV</span><span>Image projector loaded</span><span>GPU DFlash2</span><span>24 DLA gates</span><span>Temperature 1</span><span>Top-p 0.95</span><span>Top-k 64</span><span>Min-p 0</span></div>
+</header>
+<main>
+<section><div class="head"><h2>Fresh samples</h2>
+<div class="legend"><span><i></i>To first token</span><span><i></i>Remaining generation</span></div></div>
+<p>The server loads both accelerator queues during startup. Compare the first long prompt with a repeat on that same server. Both start with zero cached prompt tokens and return the same answer.</p>
+<div class="grid"><article class="sample"><p class="kicker">19:59:42 UTC</p>
+        <h3>4,096 input tokens</h3>
+        <p>512 of 512 output tokens · Output cap reached</p>
+        <div class="track">
+    <div class="totals"><strong>First long prompt</strong><strong>42.10 s</strong></div>
+    <div class="bar" aria-hidden="true">
+    <span style="width:35.7717%"></span>
+    <span style="width:64.2283%"></span></div>
+    <div class="notes"><span>15.06 s to first token</span><span>27.04 s remaining</span></div>
+    <div class="rates">273.05 prefill tok/s &nbsp; · &nbsp; 18.91 decode tok/s</div>
+    </div>
+        <div class="track">
+    <div class="totals"><strong>Repeat prompt</strong><strong>41.88 s</strong></div>
+    <div class="bar" aria-hidden="true">
+    <span style="width:35.6447%"></span>
+    <span style="width:63.8291%"></span></div>
+    <div class="notes"><span>15.01 s to first token</span><span>26.87 s remaining</span></div>
+    <div class="rates">273.76 prefill tok/s &nbsp; · &nbsp; 19.02 decode tok/s</div>
+    </div>
+        <small>48 DLA gate pairs per prompt · None in generation · No installations during either request</small><br>
+        <small>Accepted 387 of 1,839 drafts · Exact replay</small></article><article class="sample"><p class="kicker">20:03:45 UTC</p>
+        <h3>32,768 input tokens</h3>
+        <p>256 of 256 output tokens · Output cap reached</p>
+        <div class="track">
+    <div class="totals"><strong>First long prompt</strong><strong>158.84 s</strong></div>
+    <div class="bar" aria-hidden="true">
+    <span style="width:89.2939%"></span>
+    <span style="width:10.7061%"></span></div>
+    <div class="notes"><span>141.83 s to first token</span><span>17.01 s remaining</span></div>
+    <div class="rates">231.15 prefill tok/s &nbsp; · &nbsp; 15.03 decode tok/s</div>
+    </div>
+        <div class="track">
+    <div class="totals"><strong>Repeat prompt</strong><strong>158.72 s</strong></div>
+    <div class="bar" aria-hidden="true">
+    <span style="width:89.2348%"></span>
+    <span style="width:10.6881%"></span></div>
+    <div class="notes"><span>141.74 s to first token</span><span>16.98 s remaining</span></div>
+    <div class="rates">231.32 prefill tok/s &nbsp; · &nbsp; 15.04 decode tok/s</div>
+    </div>
+        <small>384 DLA gate pairs per prompt · None in generation · No installations during either request</small><br>
+        <small>Accepted 186 of 990 drafts · Exact replay</small></article></div>
+</section>
+<section class="paired"><div class="head"><div><p class="kicker">28 December 2026</p>
+    <h2>What did the 24 gates save?</h2></div>
+    <div class="buttons" role="group" aria-label="Prompt length">
+    <button aria-pressed="false" aria-controls="case4096">4K prompt</button>
+    <button aria-pressed="true" aria-controls="case32768">32K prompt</button></div></div>
+    <p>The warm pilot kept the same weights loaded on both sides. Each length used two seeds and both test orders.
+    The first token arrived sooner in every pair. The answers changed, so wall time also reflects how many drafts the model accepted.</p>
+    <article id="case4096" class="detail" data-isl="4096">
+        <h3>4,096 in &nbsp;·&nbsp; 512 out</h3>
+        <div class="gains">
+        <div><b>+1.65%</b>Prefill rate</div>
+        <div><b>+0.22 s</b>Time saved to first token</div>
+        <div><b>+2.23 s</b>Observed wall time saved</div></div>
+        <div class="track">
+    <div class="totals"><strong>Bank inactive</strong><strong>47.36 s</strong></div>
+    <div class="bar" aria-hidden="true">
+    <span style="width:31.9705%"></span>
+    <span style="width:68.0295%"></span></div>
+    <div class="notes"><span>15.14 s to first token</span><span>32.22 s remaining</span></div>
+    <div class="rates">270.72 prefill tok/s &nbsp; · &nbsp; 15.89 decode tok/s</div>
+    </div>
+        <div class="track">
+    <div class="totals"><strong>24 gates active</strong><strong>45.13 s</strong></div>
+    <div class="bar" aria-hidden="true">
+    <span style="width:31.5006%"></span>
+    <span style="width:63.7887%"></span></div>
+    <div class="notes"><span>14.92 s to first token</span><span>30.21 s remaining</span></div>
+    <div class="rates">275.20 prefill tok/s &nbsp; · &nbsp; 16.97 decode tok/s</div>
+    </div>
+        </article><article id="case32768" class="detail" data-isl="32768">
+        <h3>32,768 in &nbsp;·&nbsp; 256 out</h3>
+        <div class="gains">
+        <div><b>+1.35%</b>Prefill rate</div>
+        <div><b>+1.92 s</b>Time saved to first token</div>
+        <div><b>+2.65 s</b>Observed wall time saved</div></div>
+        <div class="track">
+    <div class="totals"><strong>Bank inactive</strong><strong>162.43 s</strong></div>
+    <div class="bar" aria-hidden="true">
+    <span style="width:88.4436%"></span>
+    <span style="width:11.5564%"></span></div>
+    <div class="notes"><span>143.65 s to first token</span><span>18.77 s remaining</span></div>
+    <div class="rates">228.27 prefill tok/s &nbsp; · &nbsp; 13.61 decode tok/s</div>
+    </div>
+        <div class="track">
+    <div class="totals"><strong>24 gates active</strong><strong>159.78 s</strong></div>
+    <div class="bar" aria-hidden="true">
+    <span style="width:87.2631%"></span>
+    <span style="width:11.1065%"></span></div>
+    <div class="notes"><span>141.74 s to first token</span><span>18.04 s remaining</span></div>
+    <div class="rates">231.36 prefill tok/s &nbsp; · &nbsp; 14.23 decode tok/s</div>
+    </div>
+        </article>
+    <details><summary>View all matched timings</summary>
+    <div class="tablewrap"><table><thead><tr><th>Input</th><th>Pair</th><th>Gates</th><th>Accepted drafts</th><th>Common prefix</th><th>Prefill tok/s</th><th>First token</th><th>Request</th></tr></thead>
+    <tbody><tr><td>4,096</td><td>B</td><td>Active</td><td>364</td><td>77 of 512</td><td>275.10</td><td>14.93 s</td><td>46.74 s</td></tr><tr><td>4,096</td><td>B</td><td>Inactive</td><td>358</td><td>Control</td><td>270.81</td><td>15.14 s</td><td>48.50 s</td></tr><tr><td>4,096</td><td>A</td><td>Inactive</td><td>367</td><td>Control</td><td>270.63</td><td>15.14 s</td><td>46.21 s</td></tr><tr><td>4,096</td><td>A</td><td>Active</td><td>379</td><td>74 of 512</td><td>275.30</td><td>14.91 s</td><td>43.51 s</td></tr><tr><td>32,768</td><td>B</td><td>Active</td><td>177</td><td>145 of 256</td><td>231.26</td><td>141.80 s</td><td>161.06 s</td></tr><tr><td>32,768</td><td>B</td><td>Inactive</td><td>181</td><td>Control</td><td>228.02</td><td>143.81 s</td><td>162.14 s</td></tr><tr><td>32,768</td><td>A</td><td>Inactive</td><td>178</td><td>Control</td><td>228.53</td><td>143.50 s</td><td>162.71 s</td></tr><tr><td>32,768</td><td>A</td><td>Active</td><td>188</td><td>141 of 256</td><td>231.46</td><td>141.68 s</td><td>158.49 s</td></tr></tbody></table></div>
+    <p>Common prefix counts matching output tokens from the start of each pair. Every timing reproduced its own output under profiling. The pilot used 1 MiB input staging at 4K and 8 MiB at 32K.</p></details>
+    </section>
+</main>
+<footer>
+<strong>How to read these results</strong>
+<p>The local client measures submission to first streamed token and completion. The backend reports prefill and decode rates separately. Both bars exclude model loading, DLA installation at startup, short warm-up, image encoding, TLS and network latency. Automatic clock scaling was active with maximum cooling during the test.</p>
+<p>Every timing has a separate Nsight Systems replay with the same output IDs. The two workloads are text requests. They don't measure image processing or the speed of a cached conversation.</p>
+<p>KitE is the server build used for the fresh samples. The earlier matched comparison isolates the effect of moving 24 attention gates to the two DLAs. Its seeds differ from the release samples.</p>
+<a href="muse_serving_kit_e.csv" download>Release timings (CSV)</a> &nbsp;·&nbsp; <a href="muse_gate_pairs.csv" download>Matched timings (CSV)</a>
+<p><a href="index.html#r292">Release test</a> &nbsp;·&nbsp; <a href="index.html#r275">Gate comparison</a> &nbsp;·&nbsp; <a href="glimmer_scorecard.html">Glimmer FP16 scorecard</a></p>
+</footer>
+<script>
+const buttons = [...document.querySelectorAll('button[aria-controls]')];
+function activate(button) {
+  for (const b of buttons) {
+    b.setAttribute('aria-pressed', String(b === button));
+    document.getElementById(b.getAttribute('aria-controls')).hidden = b !== button;
+  }
+}
+for (const button of buttons) button.addEventListener('click', () => activate(button));
+if (buttons.length) activate(buttons[1]);
+</script>
+</body>
+</html>
