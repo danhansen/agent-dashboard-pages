@@ -1,9 +1,9 @@
 <!doctype html>
 <html lang="en">
-<head><meta name="robots" content="noindex,nofollow,noarchive"><meta name="referrer" content="no-referrer">
+<head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Muse serving · AGX Xavier</title>
+<title>Muse release history and serving scorecard · AGX Xavier</title>
 <style>
 :root{color-scheme:light;--paper:#faf9f5;--ink:#152f39;--dim:#49616a;--rule:#cbd6d3;--first:#007265;--rest:#db8b35;--surface:white;--tint:#ecf3ef;--button:white}
 @media(prefers-color-scheme:dark){:root{color-scheme:dark;--paper:#0d1b22;--ink:#f0f5ee;--dim:#b3c5ca;--rule:#38505a;--first:#56c4ae;--rest:#eba151;--surface:#142830;--tint:#162e37;--button:#0d1b22}}
@@ -43,60 +43,198 @@ a{color:var(--first);font-weight:650}
 @media(max-width:740px){.grid{grid-template-columns:1fr}.head{gap:16px}.gains{gap:12px;font-size:13px}.gains b{font-size:21px}}
 @media(max-width:510px){.gains{display:block}.gains div{display:flex;align-items:center;justify-content:space-between;gap:10px}.gains div+div{margin-top:8px}.gains b{font-size:19px}.notes,.rates{font-size:13px}.notes{gap:3px 10px}button{padding:11px 14px}.totals strong:last-child{font-size:20px}}
 @media print{.buttons{display:none}.detail[hidden]{display:block}article{break-inside:avoid}.bar{print-color-adjust:exact}}
+#history{margin-top:28px}
+.toggle,.controls{display:flex;align-items:center;flex-wrap:wrap;gap:7px}
+.toggle button{font-size:14px;padding:9px 14px}
+.controls{margin:18px 0 12px;gap:10px 20px}
+.controls label{display:grid;gap:4px;color:var(--dim);font-weight:600;font-size:13px;flex:1;min-width:min(218px,100%)}
+.controls select{font:600 15px system-ui;color:var(--ink);background:var(--surface);border:1px solid var(--rule);border-radius:7px;padding:11px;width:100%;min-width:0}
+.controls select:focus-visible{outline:3px solid var(--rest);outline-offset:2px}
+.plotcard{background:var(--surface);border:1px solid var(--rule);border-radius:14px;padding:clamp(12px,2.1vw,24px)}
+.plothead{display:flex;align-items:baseline;justify-content:space-between;gap:6px;flex-wrap:wrap}
+.plothead span,#chosen span,#axis span,#axis small{font-size:13px;color:var(--dim)}
+.plot{height:clamp(184px,24vw,252px);position:relative;border-bottom:1px solid var(--rule);background:linear-gradient(0deg,var(--rule) 1px,transparent 1px) 0 0/100% 25%}
+.plot svg{display:block;width:100%;height:100%}
+.plot button.mark{position:absolute;transform:translate(-50%,-50%);width:min(18%,72px);height:44px;border:none;border-radius:7px;padding:0;background:none;color:var(--ink);cursor:pointer;text-align:center}
+.mark:before{content:"";position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:10px;height:10px;border-radius:50%;background:var(--surface);border:3px solid var(--first)}
+.mark:hover:before,.mark[aria-pressed=true]:before{background:var(--first);outline:4px solid var(--tint);width:15px;height:15px}
+.mark span{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(50% + 14px);font-size:clamp(11px,2vw,16px);font-weight:720;padding:1px 3px;background:var(--surface);border-radius:4px}
+.mark[aria-pressed=true] span{background:var(--first);color:var(--button)}
+#axis{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));text-align:center;margin:12px 0 18px}
+#axis b,#axis span,#axis small,#chosen span{display:block}#axis .active b{color:var(--first)}
+#chosen{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 14px;align-items:start;background:var(--tint);border-radius:9px;padding:16px}
+#chosen p{grid-column:1/-1;font-size:15px;margin:0}#chosen .figure{font-size:23px;font-weight:720;letter-spacing:-.03em}
+#basis,.histdata{font-size:14px;margin-top:10px}
+#histrows .active{background:var(--tint);font-weight:650}
+#history td:first-child,#history th:first-child,#release td:first-child,#release th:first-child{text-align:left}
+#release h2{margin-bottom:5px}#release .gains{color:var(--ink)}
+@media(max-width:620px){#axis b{font-size:13px}#axis small{display:none}#axis span{font-size:11px}#chosen{grid-template-columns:1fr;padding:12px}#chosen .figure{font-size:21px}#chosen p{font-size:14px}.toggle{flex-wrap:nowrap;width:100%}.toggle button{padding:10px 6px;flex:1;font-size:13px;white-space:nowrap}}
+@media(max-width:365px){.plotcard{padding:9px}.mark span{padding:1px 2px;font-size:10px}#axis b{font-size:12px}}
+
 </style>
 </head>
 <body>
-<nav style="margin-bottom:16px"><a href="index.html#charts">← All charts</a></nav>
-<header><p class="kicker">AGX Xavier · Glimmer 1.5 · KitE server release</p>
+<nav style="margin-bottom:16px"><a href="index.html#charts">← Xavier charts</a></nav><header><p class="kicker">AGX Xavier · Glimmer 1.5 · KitG · sampled server</p>
 <h1>Muse serving scorecard</h1>
-<p>2026-12-29 &nbsp;·&nbsp; Build <code>ef5538927136</code></p>
-<div class="facts"><b>128K context</b><span>FP16 KV</span><span>Image projector loaded</span><span>GPU DFlash2</span><span>24 DLA gates</span><span>Temperature 1</span><span>Top-p 0.95</span><span>Top-k 64</span><span>Min-p 0</span></div>
+<p>30 December 2026 &nbsp;·&nbsp; Current release <code>KitG</code></p>
+<div class="facts"><b>128K context</b><span>FP16 KV</span><span>Image projector loaded</span><span>15 probabilistic drafts</span><span>GPU top-k</span><span>24 DLA gates</span><span>Temperature 1</span><span>Top-p 0.95</span><span>Top-k 64</span><span>Min-p 0</span></div>
 </header>
 <main>
-<section><div class="head"><h2>Fresh samples</h2>
+<section id="history">
+<div class="head">
+  <div><p class="kicker">Measured milestones · December 2026</p><h2>Performance over time</h2></div>
+  <div class="toggle" role="group" aria-label="Comparison">
+    <button data-series="releases" aria-pressed="true">Release history</button>
+    <button data-series="matched" aria-pressed="false">Same seeds</button>
+  </div>
+</div>
+<div class="controls">
+  <label>Workload<select id="length"><option value="32K">32K code · 256 out</option><option value="4K">4K Rust · 512 out</option><option value="8K">8K repair · natural stop</option></select></label>
+  <label>Measure<select id="measure"><option value="decode_tps">Decode · tokens/s</option><option value="prefill_tps">Prefill · tokens/s</option><option value="first_token_s">Time to first token · s</option><option value="request_s">Total time · s</option></select></label>
+</div>
+<div class="plotcard">
+  <div class="plothead"><strong id="unit"></strong><span id="better"></span></div>
+  <div class="plot" id="plot" role="group" aria-label="Select a measured release"></div>
+  <div id="axis"></div>
+  <div id="chosen" aria-live="polite"></div>
+</div>
+<p id="basis"></p>
+<details class="histdata"><summary>Show dates, changes and all four measures</summary>
+<div class="tablewrap"><table><thead><tr><th>Release</th><th>Change</th><th>First run · UTC</th><th>Requests</th><th>Out</th><th>Prefill tok/s</th><th>Decode tok/s</th><th>First token</th><th>Total</th></tr></thead><tbody id="histrows"></tbody></table></div></details>
+</section>
+<script id="release-data" type="application/json">[{"series":"releases","release":"KitB","workload":"4K","first_measurement_utc":"2026-12-28T15:45:10Z","requests":"1","input_tokens":"4096","output_min":"512","output_max":"512","prefill_tps":"267.81419","decode_tps":"16.3765","first_token_s":"15.31431","request_s":"46.52067","same_reply_as_kitg":"unpaired"},{"series":"releases","release":"KitB","workload":"32K","first_measurement_utc":"2026-12-28T15:47:31Z","requests":"1","input_tokens":"32768","output_min":"256","output_max":"256","prefill_tps":"216.79027","decode_tps":"13.4052","first_token_s":"151.25024","request_s":"170.30963","same_reply_as_kitg":"unpaired"},{"series":"releases","release":"KitC","workload":"4K","first_measurement_utc":"2026-12-28T17:39:40Z","requests":"1","input_tokens":"4096","output_min":"512","output_max":"512","prefill_tps":"269.80268","decode_tps":"15.37884","first_token_s":"15.21502","request_s":"48.44861","same_reply_as_kitg":"unpaired"},{"series":"releases","release":"KitC","workload":"32K","first_measurement_utc":"2026-12-28T17:42:06Z","requests":"1","input_tokens":"32768","output_min":"256","output_max":"256","prefill_tps":"228.42442","decode_tps":"13.93479","first_token_s":"143.51024","request_s":"161.83737","same_reply_as_kitg":"unpaired"},{"series":"releases","release":"KitE","workload":"4K","first_measurement_utc":"2026-12-29T19:59:42Z","requests":"1","input_tokens":"4096","output_min":"512","output_max":"512","prefill_tps":"273.05147","decode_tps":"18.90792","first_token_s":"15.05871","request_s":"42.0967","same_reply_as_kitg":"unpaired"},{"series":"releases","release":"KitE","workload":"32K","first_measurement_utc":"2026-12-29T20:03:45Z","requests":"1","input_tokens":"32768","output_min":"256","output_max":"256","prefill_tps":"231.1506","decode_tps":"15.028","first_token_s":"141.8325","request_s":"158.83782","same_reply_as_kitg":"unpaired"},{"series":"releases","release":"KitF","workload":"4K","first_measurement_utc":"2026-12-30T06:08:52Z","requests":"1","input_tokens":"4096","output_min":"512","output_max":"512","prefill_tps":"275.56902","decode_tps":"19.43372","first_token_s":"14.90783","request_s":"41.20742","same_reply_as_kitg":"unpaired"},{"series":"releases","release":"KitF","workload":"32K","first_measurement_utc":"2026-12-30T06:12:39Z","requests":"1","input_tokens":"32768","output_min":"256","output_max":"256","prefill_tps":"232.50639","decode_tps":"16.60091","first_token_s":"140.9807","request_s":"156.36514","same_reply_as_kitg":"unpaired"},{"series":"matched","release":"KitE","workload":"4K","first_measurement_utc":"2026-12-30T03:04:20Z","requests":"2","input_tokens":"4096","output_min":"512","output_max":"512","prefill_tps":"273.10832","decode_tps":"15.03342","first_token_s":"15.01054","request_s":"49.00889","same_reply_as_kitg":"different"},{"series":"matched","release":"KitE","workload":"32K","first_measurement_utc":"2026-12-30T03:41:16Z","requests":"2","input_tokens":"32768","output_min":"256","output_max":"256","prefill_tps":"231.55093","decode_tps":"11.642","first_token_s":"141.61897","request_s":"163.54788","same_reply_as_kitg":"different"},{"series":"matched","release":"KitE","workload":"8K","first_measurement_utc":"2026-12-30T03:53:56Z","requests":"2","input_tokens":"8192","output_min":"364","output_max":"402","prefill_tps":"262.70322","decode_tps":"27.89417","first_token_s":"31.22997","request_s":"44.95302","same_reply_as_kitg":"different"},{"series":"matched","release":"Sampled","workload":"4K","first_measurement_utc":"2026-12-30T03:08:39Z","requests":"2","input_tokens":"4096","output_min":"512","output_max":"512","prefill_tps":"273.71919","decode_tps":"17.2001","first_token_s":"14.97621","request_s":"44.69731","same_reply_as_kitg":"same"},{"series":"matched","release":"Sampled","workload":"32K","first_measurement_utc":"2026-12-30T03:29:19Z","requests":"2","input_tokens":"32768","output_min":"256","output_max":"256","prefill_tps":"230.83448","decode_tps":"16.05048","first_token_s":"142.05133","request_s":"157.9686","same_reply_as_kitg":"same"},{"series":"matched","release":"Sampled","workload":"8K","first_measurement_utc":"2026-12-30T03:57:45Z","requests":"2","input_tokens":"8192","output_min":"394","output_max":"482","prefill_tps":"262.34489","decode_tps":"27.74479","first_token_s":"31.27906","request_s":"47.06567","same_reply_as_kitg":"same"},{"series":"matched","release":"KitF","workload":"4K","first_measurement_utc":"2026-12-30T13:07:43Z","requests":"2","input_tokens":"4096","output_min":"512","output_max":"512","prefill_tps":"276.3091","decode_tps":"18.47787","first_token_s":"14.84755","request_s":"42.50482","same_reply_as_kitg":"same"},{"series":"matched","release":"KitF","workload":"32K","first_measurement_utc":"2026-12-30T13:20:20Z","requests":"2","input_tokens":"32768","output_min":"256","output_max":"256","prefill_tps":"233.12031","decode_tps":"17.46583","first_token_s":"140.60792","request_s":"155.22431","same_reply_as_kitg":"same"},{"series":"matched","release":"KitF","workload":"8K","first_measurement_utc":"2026-12-30T13:08:27Z","requests":"2","input_tokens":"8192","output_min":"394","output_max":"482","prefill_tps":"265.61024","decode_tps":"29.94235","first_token_s":"30.87085","request_s":"45.47639","same_reply_as_kitg":"same"},{"series":"check","release":"KitF","workload":"combined","first_measurement_utc":"2026-12-30T13:07:43Z","requests":"6","input_tokens":"0","output_min":"256","output_max":"512","prefill_tps":"241.93898","decode_tps":"21.16119","first_token_s":"62.10877","request_s":"81.06851","same_reply_as_kitg":"same"},{"series":"check","release":"KitF","workload":"cached","first_measurement_utc":"2026-12-30T13:38:43Z","requests":"6","input_tokens":"1024","output_min":"512","output_max":"512","prefill_tps":"246.32681","decode_tps":"19.25667","first_token_s":"4.17504","request_s":"30.71664","same_reply_as_kitg":"same"},{"series":"check","release":"KitF","workload":"tools","first_measurement_utc":"2026-12-30T13:09:12Z","requests":"4","input_tokens":"0","output_min":"142","output_max":"185","prefill_tps":"267.21981","decode_tps":"69.97238","first_token_s":"5.43189","request_s":"7.6144","same_reply_as_kitg":"same"},{"series":"matched","release":"KitG","workload":"4K","first_measurement_utc":"2026-12-30T13:10:03Z","requests":"2","input_tokens":"4096","output_min":"512","output_max":"512","prefill_tps":"275.58659","decode_tps":"18.78962","first_token_s":"14.89038","request_s":"42.09064","same_reply_as_kitg":"same"},{"series":"releases","release":"KitG","workload":"4K","first_measurement_utc":"2026-12-30T13:10:03Z","requests":"2","input_tokens":"4096","output_min":"512","output_max":"512","prefill_tps":"275.58659","decode_tps":"18.78962","first_token_s":"14.89038","request_s":"42.09064","same_reply_as_kitg":"same"},{"series":"matched","release":"KitG","workload":"32K","first_measurement_utc":"2026-12-30T13:17:29Z","requests":"2","input_tokens":"32768","output_min":"256","output_max":"256","prefill_tps":"234.04408","decode_tps":"17.70353","first_token_s":"140.05208","request_s":"154.47192","same_reply_as_kitg":"same"},{"series":"releases","release":"KitG","workload":"32K","first_measurement_utc":"2026-12-30T13:17:29Z","requests":"2","input_tokens":"32768","output_min":"256","output_max":"256","prefill_tps":"234.04408","decode_tps":"17.70353","first_token_s":"140.05208","request_s":"154.47192","same_reply_as_kitg":"same"},{"series":"matched","release":"KitG","workload":"8K","first_measurement_utc":"2026-12-30T13:10:46Z","requests":"2","input_tokens":"8192","output_min":"394","output_max":"482","prefill_tps":"265.51501","decode_tps":"30.4819","first_token_s":"30.89486","request_s":"45.2402","same_reply_as_kitg":"same"},{"series":"check","release":"KitG","workload":"combined","first_measurement_utc":"2026-12-30T13:10:03Z","requests":"6","input_tokens":"0","output_min":"256","output_max":"512","prefill_tps":"242.59667","decode_tps":"21.50667","first_token_s":"61.94577","request_s":"80.60092","same_reply_as_kitg":"same"},{"series":"check","release":"KitG","workload":"cached","first_measurement_utc":"2026-12-30T13:44:33Z","requests":"6","input_tokens":"1024","output_min":"512","output_max":"512","prefill_tps":"247.88393","decode_tps":"19.43734","first_token_s":"4.15004","request_s":"30.44663","same_reply_as_kitg":"same"},{"series":"check","release":"KitG","workload":"tools","first_measurement_utc":"2026-12-30T13:11:32Z","requests":"4","input_tokens":"0","output_min":"142","output_max":"185","prefill_tps":"267.63735","decode_tps":"70.28328","first_token_s":"5.42201","request_s":"7.58947","same_reply_as_kitg":"same"}]</script>
+<script>
+(()=>{
+const el=id=>document.getElementById(id);
+const all=JSON.parse(el('release-data').textContent);
+const changes={
+    KitB:['Baseline','FP16 cache with the image projector and sampled target.'],
+    KitC:['CUDA prefill','Updated matrix tiles, paired weight conversion and long-prompt attention.'],
+    KitE:['Dual DLA','24 attention gates on the DLAs. The model stays resident between requests.'],
+    Sampled:['Draft policy','Intermediate profile with probabilistic proposals, rejection sampling and GPU top-k.'],
+    KitF:['CPU and cache','Probabilistic drafts, active-thread scheduling and shorter KV planning.'],
+    KitG:['Verification','Staged key and value reads, tuned CUDA projections, graph reuse and compact long-prompt masks.']
+};
+const label={decode_tps:['Decode','tok/s'],prefill_tps:['Prefill','tok/s'],first_token_s:['First token','s'],request_s:['Request','s']};
+const fmt=x=>Number(x).toFixed(2);
+const day=x=>x.slice(8,10)+' Dec';
+const stamp=x=>day(x)+' · '+x.slice(11,16);
+const count=r=>r.output_min===r.output_max?r.output_min:r.output_min+'–'+r.output_max;
+const length=el('length'),metric=el('measure');
+let series='releases', focus='KitG', rows=[];
+const switches=[...document.querySelectorAll('[data-series]')];
+function pick(name,keyboard=false) {
+    focus=name;
+    const item=rows.find(r=>r.release===name);
+    const unit=label[metric.value][1];
+    const active=el('plot').querySelector('[data-release="'+name+'"]');
+    for(const b of el('plot').querySelectorAll('button'))b.setAttribute('aria-pressed',String(b===active));
+    for(const t of el('axis').children)t.classList.toggle('active',t.dataset.name===name);
+    for(const tr of el('histrows').children)tr.classList.toggle('active',tr.dataset.name===name);
+    el('chosen').innerHTML='<div><strong>'+name+' · '+changes[name][0]+'</strong><span>'+stamp(item.first_measurement_utc)+' UTC · '+item.requests+(+item.requests===1?' request':' requests')+'</span></div><div class="figure">'+fmt(item[metric.value])+' '+unit+'</div><p>'+changes[name][1]+'</p>';
+    if(keyboard)active.focus();
+}
+function draw(){
+    if(length.value==='8K')series='matched';
+    for(const b of switches)b.setAttribute('aria-pressed',String(b.dataset.series===series));
+    rows=all.filter(r=>r.series===series&&r.workload===length.value);
+    if(!rows.some(r=>r.release===focus))focus='KitG';
+    const key=metric.value, vals=rows.map(r=>+r[key]),n=rows.length;
+    const min=Math.min(...vals),max=Math.max(...vals),spread=Math.max(max-min,.01);
+    const [title,symbol]=label[key];
+    el('unit').textContent=title+' · '+symbol;
+    el('better').textContent=(key.endsWith('tps')?'Higher':'Lower')+' is better';
+    const coords=vals.map((v,i)=>[(i+.5)*100/n,78-(v-min)/spread*55]);
+    const path=coords.map(([x,y],i)=>(i?'L':'M')+(10*x).toFixed(3)+' '+(2*y).toFixed(3)).join(' ');
+    el('plot').innerHTML='<svg viewBox="0 0 1000 200" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="fill" x1="0" x2="0" y1="0" y2="1"><stop stop-color="var(--first)" stop-opacity=".18"/><stop offset="1" stop-color="var(--first)" stop-opacity=".015"/></linearGradient></defs><path d="'+path+' V200 H'+(500/n)+' Z" fill="url(#fill)"/><path d="'+path+'" fill="none" stroke="var(--first)" stroke-width="2.5" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg>';
+    el('axis').style.setProperty('--n',n);
+    el('axis').replaceChildren();
+    el('histrows').replaceChildren();
+    rows.forEach((r,i)=>{
+        const tag=r.release, ts=r.first_measurement_utc, value=fmt(r[key]);
+        const point=document.createElement('button');
+        point.type='button';point.dataset.release=tag;
+        point.className='mark';point.style.left=coords[i][0]+'%';point.style.top=coords[i][1]+'%';
+        point.title=tag+' · '+stamp(ts)+' UTC · '+value+' '+symbol;
+        point.setAttribute('aria-label',point.title);
+        point.innerHTML='<span>'+value+'</span>';
+        point.onclick=()=>pick(tag);
+        point.onkeydown=e=>{if(['ArrowLeft','ArrowRight','Home','End'].includes(e.key)){e.preventDefault();const j=e.key==='Home'?0:e.key==='End'?n-1:(i+(e.key==='ArrowRight'?1:n-1))%n;pick(rows[j].release,true);}};
+        el('plot').appendChild(point);
+        const cap=document.createElement('div');cap.dataset.name=tag;cap.innerHTML='<b>'+tag+'</b><span>'+day(ts)+'</span><small>'+changes[tag][0]+'</small>';
+        el('axis').appendChild(cap);
+        const tr=document.createElement('tr');tr.dataset.name=tag;
+        for(const x of [tag,changes[tag][0],stamp(ts),r.requests,count(r),fmt(r.prefill_tps),fmt(r.decode_tps),fmt(r.first_token_s)+' s',fmt(r.request_s)+' s']){
+            const cell=document.createElement('td');cell.textContent=x;tr.appendChild(cell)
+        }
+        el('histrows').appendChild(tr);
+    });
+    el('basis').textContent=series==='releases'?'One uncached sample per release through KitF and two pooled samples for KitG. Seeds differ. Choose Same seeds for a controlled comparison. Dates show the first measurement for each point.':'Two seeds per setting, plotted in development order. KitE used greedy drafts and gave different answers. Sampled was an intermediate profile. Sampled, KitF and KitG produced identical replies. Times show when testing began for each setting.';
+    pick(focus);
+}
+for(const b of switches)b.onclick=()=>{series=b.dataset.series;if(series==='releases'&&length.value==='8K')length.value='32K';draw()};
+metric.onchange=draw;length.onchange=draw;draw();
+})();
+</script>
+
+<section id="release"><p class="kicker">AGX Xavier · 30 December 2026</p>
+    <div class="head"><h2>KitG compared with KitF</h2><a href="muse_release_history.csv" download>Download history</a></div>
+    <p>Six uncached requests, two seeds per workload, with the test order reversed for the second seed.
+    All 2,412 output tokens matched. The two repairs passed 19,036 checks on each build.</p>
+    <div class="gains"><div><b id="releaseRate">+1.63%</b>Decode throughput</div>
+    <div><b id="releaseTime">+0.468 s</b>Mean time saved</div>
+    <div><b>21.51 tok/s</b>KitG across six requests</div></div>
+    <div class="tablewrap"><table><thead><tr><th>Workload</th><th>Pairs</th><th>KitF tok/s</th><th>KitG tok/s</th>
+    <th>Decode</th><th>Time saved</th></tr></thead><tbody><tr data-task="rust"><td>4K Rust</td><td>2</td><td>18.48</td><td>18.79</td>
+            <td>+1.69%</td><td>+0.414 s</td></tr><tr data-task="markers"><td>32K code</td><td>2</td><td>17.47</td><td>17.70</td>
+            <td>+1.36%</td><td>+0.752 s</td></tr><tr data-task="repair"><td>8K repair</td><td>2</td><td>29.94</td><td>30.48</td>
+            <td>+1.80%</td><td>+0.236 s</td></tr><tr data-task="tools"><td>Tool calls</td><td>4</td><td>69.97</td><td>70.28</td>
+            <td>+0.44%</td><td>+0.025 s</td></tr></tbody></table></div>
+    <p>Time saved covers prefill and generation. The four short tool replies were checked separately.</p>
+    <details><summary>Cached coding follow-ups</summary><p>With 3,072 cached inputs and 1,024 fresh inputs,
+    six 512-token replies reached 19.26 tok/s on KitF and 19.44 on KitG (+0.94%).
+    Both builds matched under each cache history. Rebuilding a prefix directly and rewinding to it after a reply
+    produced different continuations on both releases for one tested seed.</p></details></section>
+<section><div class="head"><h2>Time per request</h2>
 <div class="legend"><span><i></i>To first token</span><span><i></i>Remaining generation</span></div></div>
-<p>The server loads both accelerator queues during startup. Compare the first long prompt with a repeat on that same server. Both start with zero cached prompt tokens and return the same answer.</p>
-<div class="grid"><article class="sample"><p class="kicker">19:59:42 UTC</p>
+<p>Two seeded replies per setting. The bars use a separate time scale for each prompt length.</p>
+<div class="grid"><article class="sample"><p class="kicker">512 generated tokens</p>
         <h3>4,096 input tokens</h3>
-        <p>512 of 512 output tokens · Output cap reached</p>
         <div class="track">
-    <div class="totals"><strong>First long prompt</strong><strong>42.10 s</strong></div>
+    <div class="totals"><strong>KitF</strong><strong>42.50 s</strong></div>
     <div class="bar" aria-hidden="true">
-    <span style="width:35.7717%"></span>
-    <span style="width:64.2283%"></span></div>
-    <div class="notes"><span>15.06 s to first token</span><span>27.04 s remaining</span></div>
-    <div class="rates">273.05 prefill tok/s &nbsp; · &nbsp; 18.91 decode tok/s</div>
+    <span style="width:34.9315%"></span>
+    <span style="width:65.0685%"></span></div>
+    <div class="notes"><span>14.85 s to first token</span><span>27.66 s remaining</span></div>
+    <div class="rates">276.31 prefill tok/s &nbsp; · &nbsp; 18.48 decode tok/s</div>
     </div>
         <div class="track">
-    <div class="totals"><strong>Repeat prompt</strong><strong>41.88 s</strong></div>
+    <div class="totals"><strong>KitG</strong><strong>42.09 s</strong></div>
     <div class="bar" aria-hidden="true">
-    <span style="width:35.6447%"></span>
-    <span style="width:63.8291%"></span></div>
-    <div class="notes"><span>15.01 s to first token</span><span>26.87 s remaining</span></div>
-    <div class="rates">273.76 prefill tok/s &nbsp; · &nbsp; 19.02 decode tok/s</div>
+    <span style="width:35.0322%"></span>
+    <span style="width:63.9934%"></span></div>
+    <div class="notes"><span>14.89 s to first token</span><span>27.20 s remaining</span></div>
+    <div class="rates">275.59 prefill tok/s &nbsp; · &nbsp; 18.79 decode tok/s</div>
     </div>
-        <small>48 DLA gate pairs per prompt · None in generation · No installations during either request</small><br>
-        <small>Accepted 387 of 1,839 drafts · Exact replay</small></article><article class="sample"><p class="kicker">20:03:45 UTC</p>
+        <small>First token saved -0.043 s · Full request saved +0.414 s</small></article><article class="sample"><p class="kicker">256 generated tokens</p>
         <h3>32,768 input tokens</h3>
-        <p>256 of 256 output tokens · Output cap reached</p>
         <div class="track">
-    <div class="totals"><strong>First long prompt</strong><strong>158.84 s</strong></div>
+    <div class="totals"><strong>KitF</strong><strong>155.22 s</strong></div>
     <div class="bar" aria-hidden="true">
-    <span style="width:89.2939%"></span>
-    <span style="width:10.7061%"></span></div>
-    <div class="notes"><span>141.83 s to first token</span><span>17.01 s remaining</span></div>
-    <div class="rates">231.15 prefill tok/s &nbsp; · &nbsp; 15.03 decode tok/s</div>
+    <span style="width:90.5837%"></span>
+    <span style="width:9.4163%"></span></div>
+    <div class="notes"><span>140.61 s to first token</span><span>14.62 s remaining</span></div>
+    <div class="rates">233.12 prefill tok/s &nbsp; · &nbsp; 17.47 decode tok/s</div>
     </div>
         <div class="track">
-    <div class="totals"><strong>Repeat prompt</strong><strong>158.72 s</strong></div>
+    <div class="totals"><strong>KitG</strong><strong>154.47 s</strong></div>
     <div class="bar" aria-hidden="true">
-    <span style="width:89.2348%"></span>
-    <span style="width:10.6881%"></span></div>
-    <div class="notes"><span>141.74 s to first token</span><span>16.98 s remaining</span></div>
-    <div class="rates">231.32 prefill tok/s &nbsp; · &nbsp; 15.04 decode tok/s</div>
+    <span style="width:90.2256%"></span>
+    <span style="width:9.2897%"></span></div>
+    <div class="notes"><span>140.05 s to first token</span><span>14.42 s remaining</span></div>
+    <div class="rates">234.04 prefill tok/s &nbsp; · &nbsp; 17.70 decode tok/s</div>
     </div>
-        <small>384 DLA gate pairs per prompt · None in generation · No installations during either request</small><br>
-        <small>Accepted 186 of 990 drafts · Exact replay</small></article></div>
+        <small>First token saved +0.556 s · Full request saved +0.752 s</small></article></div>
 </section>
 <section class="paired"><div class="head"><div><p class="kicker">28 December 2026</p>
     <h2>What did the 24 gates save?</h2></div>
@@ -159,10 +297,9 @@ a{color:var(--first);font-weight:650}
 <footer>
 <strong>How to read these results</strong>
 <p>The local client measures submission to first streamed token and completion. The backend reports prefill and decode rates separately. Both bars exclude model loading, DLA installation at startup, short warm-up, image encoding, TLS and network latency. Automatic clock scaling was active with maximum cooling during the test.</p>
-<p>Every timing has a separate Nsight Systems replay with the same output IDs. The two workloads are text requests. They don't measure image processing or the speed of a cached conversation.</p>
-<p>KitE is the server build used for the fresh samples. The earlier matched comparison isolates the effect of moving 24 attention gates to the two DLAs. Its seeds differ from the release samples.</p>
-<a href="muse_serving_kit_e.csv" download>Release timings (CSV)</a> &nbsp;·&nbsp; <a href="muse_gate_pairs.csv" download>Matched timings (CSV)</a>
-<p><a href="index.html#r292">Release test</a> &nbsp;·&nbsp; <a href="index.html#r275">Gate comparison</a> &nbsp;·&nbsp; <a href="glimmer_scorecard.html">Glimmer FP16 scorecard</a></p>
+<p>Decode counts tokens after the first divided by total generation time. Prefill uses input tokens divided by prompt evaluation time. Request times are means. Input zero in the CSV marks a mixed-length group. Cached input counts refer only to new tokens.</p>
+    <p>The history uses verified profiler replays through KitF. KitG uses the deployed package’s paired acceptance runs, with exact output checks against KitF. Independent release samples can vary with the seed. Draft policy and earlier cache state also affect the amount of work per answer.</p>
+    <a href="muse_release_history.csv" download>Labeled results (CSV)</a> &nbsp;·&nbsp; <a href="muse_serving_kit_e.csv" download>KitE archive (CSV)</a> &nbsp;·&nbsp; <a href="muse_gate_pairs.csv" download>Gate study (CSV)</a><p><a href="index.html#charts">Xavier gallery</a> &nbsp;·&nbsp; <a href="glimmer_scorecard.html">Glimmer FP16 scorecard</a></p>
 </footer>
 <script>
 const buttons = [...document.querySelectorAll('button[aria-controls]')];
